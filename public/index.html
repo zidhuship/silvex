@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silvex, a free game launcher for Apple Silicon Macs</title>
+<meta name="description" content="Silvex installs its own engine, tunes the picture for your Mac and starts the game you own. Free, 50 MB.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Silvex">
+<meta property="og:description" content="Your game, on your Mac. A free launcher for Apple Silicon.">
+<meta property="og:image" content="img/play.webp">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=Patrick+Hand+SC&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#000; --ink:#111; --paper:#f4f4f4; --card:#1c1c1b; --card2:#262625; --line:rgba(255,255,255,.1);
+  --soft:#a3a29c; --blue:#5670ff; --blue2:#2a3ed2; --gap:14px; --r:52px; --gut:clamp(24px,5vw,72px); --wrap:min(1180px,calc(100vw - 2*var(--gut)));
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Tight",system-ui,sans-serif;
+  --serif:"Instrument Serif","New York",Georgia,serif; --hand:"Patrick Hand SC","Chalkboard SE",cursive;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--black);color:#fff;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:400 17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img,video{display:block;width:100%;height:auto}
+a{color:inherit;text-decoration:none} button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.skip{position:fixed;left:16px;top:-80px;z-index:99;background:#fff;color:#000;padding:12px 18px;border-radius:12px}.skip:focus{top:16px}
+h1,h2{font-weight:700;letter-spacing:-.045em;line-height:1.02;text-wrap:balance}
+h1{font-size:clamp(46px,7.4vw,112px)} h2{font-size:clamp(40px,6vw,92px)}
+h3{font-size:clamp(21px,1.9vw,27px);font-weight:600;letter-spacing:-.025em;line-height:1.15}
+.serif{display:block;font:italic 400 1.02em/1 var(--serif);letter-spacing:-.035em}
+.lead{font-size:clamp(17px,1.45vw,21px);line-height:1.45;text-wrap:balance}
+
+/* panels */
+.panel{position:relative;margin:var(--gap);border-radius:var(--r);overflow:clip;isolation:isolate}
+.photo{position:absolute;inset:-8% 0;z-index:-1;background-size:cover;background-position:center bottom;transform:translateY(calc(var(--p,0)*-6%));will-change:transform}
+.mid{width:var(--wrap);margin:0 auto;text-align:center}
+
+/* nav */
+nav{position:fixed;z-index:50;top:26px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:4px;padding:6px;border-radius:99px;background:rgba(18,18,17,.82);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 12px 34px rgba(0,0,0,.25);font-size:14px;font-weight:500;color:#fff;white-space:nowrap}
+nav a{padding:10px 15px;border-radius:99px;transition:background .2s} nav a:hover{background:rgba(255,255,255,.12)}
+nav .logo{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.02em;font-size:15px} nav .logo svg{width:20px;height:18px}
+nav .get{background:#fff;color:#000;font-weight:600} nav .get:hover{background:#dfe4ff}
+
+.coffee{position:fixed;z-index:51;top:30px;right:40px;border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.22);transition:transform .2s}.coffee img{height:46px;width:auto;border-radius:12px}.coffee:hover{transform:translateY(-2px) rotate(-1.5deg)}.coffee:active{transform:scale(.96)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:11px;height:60px;padding:0 32px;border-radius:99px;font-size:18px;font-weight:600;letter-spacing:-.01em;transition:transform .2s,filter .2s}
+.btn svg{width:19px;height:19px} .btn:hover{transform:translateY(-2px);filter:brightness(1.13)} .btn:active{transform:scale(.97)}
+.dark{color:#fff;background:linear-gradient(#3a3a3a,#0d0d0d 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 14px 30px rgba(0,0,0,.24)}
+.white{color:#000;background:#fff;box-shadow:0 14px 30px rgba(0,20,60,.2)}
+
+/* the app window */
+.win{position:relative;aspect-ratio:1200/780;border-radius:1.6cqw;overflow:hidden;background:#1a1a19}
+.wrapwin{container-type:inline-size}
+.wrapwin .win{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 90px rgba(0,0,0,.45)}
+.win>img,.win>video{position:absolute;inset:0;height:100%;object-fit:cover}
+.lights{position:absolute;z-index:3;left:1.55%;top:2.4%;display:flex;gap:.65cqw}
+.lights i{width:1.15cqw;height:1.15cqw;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.fade>*{opacity:0;transition:opacity .5s} .fade>.on,.fade>.lights{opacity:1}
+
+/* 1 hero */
+.hero{background:var(--paper);color:var(--ink);min-height:calc(100svh - 2*var(--gap));padding-top:clamp(104px,14svh,150px);text-align:center}
+.hero .app{width:92px;height:84px;margin:0 auto 22px}
+.hero .lead{color:#66655f;margin:20px auto 26px}
+.hero small{display:block;margin-top:14px;font-size:14px;color:#66655f}
+.mac{width:var(--wrap);margin:clamp(36px,6svh,64px) auto 0;transform-origin:50% 0;transform:scale(calc(.9 + var(--p,0)*.125))}
+.screen{position:relative;container-type:inline-size;padding:1.1%;padding-bottom:0;border-radius:2.6vw 2.6vw 0 0;background:#0a0a0a;box-shadow:0 0 0 1.5px #3b3b3b,0 -1px 0 3px #c9c9c7}
+.desk{position:relative;overflow:hidden;border-radius:1.8vw 1.8vw 0 0;aspect-ratio:16/10;background:url(img/dawn.webp) center/cover;margin-bottom:-6%}
+.notch{position:absolute;z-index:4;left:50%;top:0;translate:-50% 0;width:17%;height:3.3%;background:#0a0a0a;border-radius:0 0 1cqw 1cqw}
+.bar{position:absolute;inset:0 0 auto;height:3.3%;display:flex;align-items:center;gap:1.8cqw;padding:0 1.6cqw;font-size:1.15cqw;font-weight:500;color:#23211c;background:rgba(255,255,255,.4)}
+.bar b{font-weight:700}.bar span:last-child{margin-left:auto}
+.desk .win{position:absolute;left:9%;top:8%;width:82%;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 3cqw 6cqw rgba(30,22,5,.5)}
+.cursor{position:absolute;z-index:6;width:2.4%;left:50%;top:92%;transition:left .8s cubic-bezier(.5,0,.2,1),top .8s cubic-bezier(.5,0,.2,1),transform .15s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.cursor.tap{transform:scale(.8)}
+.pause{position:absolute;z-index:8;right:26px;bottom:24px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center}.pause svg{width:16px}
+
+/* 2 live counter */
+.counter{color:#0f0e0b;min-height:min(980px,100svh);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(110px,15svh,160px) 0 clamp(30px,5vw,60px)}
+.counter .lead{margin-top:22px;color:#3d3a30}
+.dock{display:flex;gap:12px;padding:14px;margin-top:90px;border-radius:38px;background:rgba(14,14,13,.93);color:#fff;box-shadow:0 40px 80px rgba(60,45,10,.35);width:var(--wrap);transform:translateY(calc((1 - var(--in,0))*70px))}
+.w{flex:1 1 auto;min-width:0;padding:18px 22px;border-radius:26px;background:linear-gradient(#333230,#232322);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);display:flex;flex-direction:column;justify-content:center}
+.w b{font-size:clamp(22px,2.3vw,34px);font-weight:600;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.w span{font-size:14px;color:var(--soft);white-space:nowrap}
+.w.row{flex-direction:row;align-items:center;gap:16px;justify-content:flex-start}
+.ring{position:relative;width:76px;height:76px;flex:none;display:grid;place-items:center}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring b{font-size:25px}
+.meter{display:grid;grid-template-columns:auto 84px auto;gap:7px 10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}.meter i{height:5px;border-radius:9px;background:#4a4947;overflow:hidden}.meter i:after{content:"";display:block;height:100%;width:var(--v);background:var(--blue);border-radius:9px;transition:width .6s}
+.track{height:4px;border-radius:9px;background:#4a4947;margin-top:9px;overflow:hidden}.track:after{content:"";display:block;height:100%;width:calc(var(--in,0)*62%);background:#fff}
+.go{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#6d83ff,#2a3ed2);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}.go svg{width:18px;fill:#fff}
+
+/* 3 frames */
+.glow{background:radial-gradient(60% 40% at 92% 8%,#1fb7b2,transparent 70%),radial-gradient(60% 50% at 4% 30%,#0e4db5,transparent 70%),radial-gradient(70% 40% at 20% 100%,#1fb5b0,transparent 70%),radial-gradient(40% 40% at 100% 66%,#000,transparent 80%),#1b7f99;padding:clamp(100px,10vw,150px) 0 clamp(30px,4.6vw,70px)}
+.glow .mid{margin-bottom:clamp(40px,5vw,76px)} .glow .lead{margin-top:20px;color:#e5fbfb}
+.cards{width:var(--wrap);margin:0 auto;display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+.note{border-radius:44px;padding:clamp(24px,3vw,42px);background:linear-gradient(#232322,#0f0f0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.07),0 30px 60px rgba(0,20,30,.4);display:flex;flex-direction:column}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-family:var(--hand)}.top strong{font-weight:400;font-size:clamp(40px,4.4vw,64px);line-height:1}.top span{font-size:clamp(20px,1.9vw,27px);color:#d9d8d2}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(4px,.7vw,10px);margin:26px 0 24px}
+.cell{aspect-ratio:1;display:grid;place-items:center}.cell:before{content:"";width:22%;aspect-ratio:1;border-radius:50%;background:#2f7d38;transform:scale(var(--d,1));transition:transform .35s}
+.cell svg{grid-area:1/1;width:96%;scale:0;rotate:-40deg;transition:scale .5s cubic-bezier(.3,1.7,.5,1),rotate .5s;transition-delay:var(--w)} .cell:before{grid-area:1/1}
+.live .cell.real svg{scale:1;rotate:0deg}.live .cell.real{--d:0}
+.seg{display:flex;gap:4px;padding:5px;border-radius:99px;background:#0a0a09;margin-top:auto}.seg button{flex:1;height:46px;border-radius:99px;font-weight:600;color:var(--soft);transition:.2s}.seg button:hover{color:#fff}.seg [aria-pressed=true]{color:#fff;background:linear-gradient(#4a4947,#2c2c2b);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.coral{flex:1;display:grid;place-items:center;min-height:270px}.coral svg{width:min(250px,80%);overflow:visible}
+.coral path{fill:none;stroke:#d873a8;stroke-linecap:round;stroke-width:7;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--g,0))}.coral circle{fill:#4bb0ff;transform-box:fill-box;transform-origin:center;scale:var(--b,0);transition:scale .4s cubic-bezier(.3,1.8,.5,1)}
+.note p{font-family:var(--hand);font-size:clamp(20px,1.8vw,25px);line-height:1.25;color:#d9d8d2;text-align:center}
+
+/* 4 setup */
+.setup{height:620svh;margin:var(--gap);position:relative}
+.stage{position:sticky;top:var(--gap);height:calc(100svh - 2*var(--gap));min-height:560px;border-radius:var(--r);overflow:clip;isolation:isolate;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:clamp(88px,11.5svh,120px)}
+.stage h2{font-size:clamp(38px,min(5.6vw,8svh),84px)}
+.pills{display:flex;gap:8px;margin:clamp(14px,2.6svh,28px) 0;flex-wrap:wrap;justify-content:center}
+.pills button{height:44px;padding:0 19px;border-radius:99px;font-size:15px;font-weight:600;background:rgba(4,22,64,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:.25s}.pills button:hover{background:rgba(4,22,64,.66)}.pills [aria-current=step]{background:#fff;color:#000}
+.stage .wrapwin{width:min(var(--wrap),calc((100svh - 400px)*1.538))}
+
+/* 5 looks */
+.looks{background:var(--paper);color:var(--ink);padding-top:clamp(90px,10vw,150px)}
+.looks .lead{margin-top:20px;color:#5d5c57}
+.tiles{width:var(--wrap);margin:clamp(36px,4vw,60px) auto;display:grid;grid-template-columns:repeat(5,1fr);gap:14px;text-align:left}
+.tile{padding:24px 20px;border-radius:30px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.05),0 14px 30px rgba(0,0,0,.05);transition:transform .25s}.tile:hover{transform:translateY(-4px)}
+.tile i{display:grid;place-items:center;width:54px;height:54px;border-radius:15px;margin-bottom:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}.tile i svg{width:26px;height:26px;fill:#fff}
+.tile p{font-size:16px;line-height:1.35;color:#5d5c57;margin-top:6px}
+.peek{width:var(--wrap);margin:0 auto;height:clamp(240px,46vw,640px);overflow:hidden;border-radius:22px 22px 0 0;transform:translateY(calc((1 - var(--in,0))*90px))}
+
+.peek .win{box-shadow:none}
+
+/* 6 languages */
+.tongues{padding:clamp(100px,11vw,170px) 0;text-align:center}
+.tongues .pills button{background:#1f1f1e;font-size:17px;height:52px;padding:0 24px}.tongues .pills button:hover{background:#333}.tongues .pills [aria-pressed=true]{background:#fff;color:#000}
+.tongues h2,.tongues .pills{width:var(--wrap);margin-inline:auto}.tongues .wrapwin{width:var(--wrap);margin:20px auto 0}.tongues .pills{margin-block:34px}
+
+/* 7 bento */
+.bento{width:var(--wrap);margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:var(--gap)}
+.b{position:relative;overflow:hidden;border-radius:40px;background:var(--card);padding:34px;min-height:400px;grid-column:span 2;display:flex;flex-direction:column}
+.b p{color:var(--soft);margin-top:10px;font-size:17px}.b.wide{grid-column:span 3;min-height:470px}
+.b .art{flex:1;display:grid;place-items:center;margin-top:20px}
+.boxes{position:relative;width:88%;aspect-ratio:16/9}.boxes div{position:absolute;left:0;bottom:0;border-radius:14px;padding:12px 15px;font-weight:600;font-size:15px;text-align:left;width:calc(33% + (var(--to) - 33%)*var(--in,0));height:calc(33% + (var(--to) - 33%)*var(--in,0))}
+.boxes div:nth-child(1){--to:100%;background:#33333a}.boxes div:nth-child(2){--to:66%;background:#3a4698}.boxes div:nth-child(3){--to:33%;background:var(--blue)}
+.wave{display:flex;align-items:center;gap:6px;height:150px;width:100%;justify-content:center}.wave i{width:9px;border-radius:9px;background:linear-gradient(#ffb47a,#f0752e);height:calc(var(--h)*1%);animation:w 1.6s ease-in-out infinite alternate;animation-delay:var(--w)}@keyframes w{to{height:calc(100% - var(--h)*.8%)}}
+.shot{position:absolute;left:34px;right:-190px;top:150px}.b.blue{background:linear-gradient(160deg,#5b74ff,#2336b8)}.b.blue p{color:#e3e8ff}
+.zero{font-size:clamp(120px,15vw,210px);font-weight:700;letter-spacing:-.07em;line-height:.8}
+.save{width:150px;height:150px;border-radius:40px;background:linear-gradient(#56cf8d,#279a5d);display:grid;place-items:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 24px 50px rgba(20,120,70,.4)}.save svg{width:74px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+/* 8 needs */
+.needs{width:var(--wrap);margin:0 auto;padding:clamp(100px,12vw,180px) 0;display:grid;grid-template-columns:1fr 1.15fr;gap:60px}
+.needs h2{font-size:clamp(38px,4.8vw,70px)}.needs .lead{color:var(--soft);margin-top:22px;text-wrap:pretty}
+dl>div{display:grid;grid-template-columns:130px 1fr;gap:20px;padding:22px 0;border-bottom:1px solid var(--line)}dl>div:first-child{padding-top:8px}dt{font-weight:600}dd{color:#d2d1cb}dd a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--blue)}
+
+/* 9 end */
+.end>:not(.photo){max-width:var(--wrap)}.end{min-height:min(860px,96svh);display:flex;flex-direction:column;align-items:center;padding-top:clamp(90px,15svh,170px);text-align:center}
+.end .lead{margin:22px 0 30px}
+footer{padding:50px 28px 40px;display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:center;color:var(--soft);font-size:15px}footer a{padding:10px 0;transition:color .2s}footer a:hover{color:#fff}footer p{flex-basis:100%;text-align:center;font-size:14px}
+
+@media(max-width:1000px){
+  :root{--r:36px} nav .hide{display:none}
+  .dock{flex-wrap:wrap}.w{flex:1 1 40%}
+  .cards,.needs{grid-template-columns:1fr}.needs{gap:40px}
+  .tiles{grid-template-columns:repeat(6,1fr)}.tile{grid-column:span 2}.tile:nth-child(n+4){grid-column:span 3}
+  .b,.b.wide{grid-column:span 3;min-height:380px}.b.blue{grid-column:1/-1;min-height:320px}
+}
+@media(max-width:640px){
+  :root{--gap:8px;--r:32px;--gut:22px} body{font-size:16px}
+  h1{font-size:clamp(44px,14vw,60px)} h2{font-size:clamp(38px,11.6vw,52px)} h3{font-size:23px} .lead{font-size:18px}
+  /* the bar: mark and Download on the left, coffee on the right */
+  nav{top:20px;left:var(--gut);translate:none;padding:5px} nav .logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} nav .logo{padding:10px 9px 10px 12px} nav a{padding:0 16px;height:44px;display:flex;align-items:center}
+  .coffee{top:24px;right:var(--gut)}
+  .btn{width:min(100%,360px);justify-content:center}
+  /* app pictures are shown square, cut to their middle, so their words stay readable */
+  .win{aspect-ratio:1;border-radius:20px}.lights{left:16px;top:16px;gap:6px}.lights i{width:9px;height:9px}
+  .hero{padding-top:112px}.hero .app{width:76px;height:70px}.hero .btn,.end .btn{width:var(--wrap);max-width:420px}
+  .mac{transform:none;margin-top:36px}.screen{padding:7px 7px 0;border-radius:28px 28px 0 0}
+  .desk{aspect-ratio:auto;padding:38px 12px 40px;margin:0;border-radius:21px 21px 0 0}.desk .win{position:relative;left:auto;top:auto;width:100%}
+  .bar{height:26px;font-size:12px;gap:14px;padding:0 14px}.notch{width:84px;height:18px;border-radius:0 0 9px 9px}.bar span:nth-child(3){display:none}
+  .cursor{width:17px}.pause{right:32px;bottom:12px;width:44px;height:44px}
+  .counter{min-height:0;padding:104px 0 22px}.dock{padding:9px;gap:8px;border-radius:30px;margin-top:150px}.w{padding:16px 18px;border-radius:22px}.w.row,.w:has(.meter){flex-basis:100%}.w:nth-child(1),.w:nth-child(4){order:-1}.meter{grid-template-columns:auto 1fr auto}
+  .glow{padding:104px 0 22px}.grid{grid-template-columns:repeat(10,1fr);margin:20px 0}.note{border-radius:30px;padding:24px 20px}.top{align-items:center}.top strong{font-size:38px;white-space:nowrap}.top span{font-size:19px;text-align:right;line-height:1.1}.coral{min-height:230px}
+  .setup{height:480svh}.stage{padding-top:96px}.stage h2{font-size:clamp(38px,11.6vw,52px)}
+  .pills{display:grid;grid-template-columns:repeat(3,1fr);width:var(--wrap);gap:7px;margin:20px auto}.pills button,.tongues .pills button{padding:0;font-size:15px;height:46px}.tongues .pills button{font-size:17px}
+  .stage .wrapwin{width:min(var(--wrap),calc(100svh - 370px))}
+  .looks{padding-top:104px}.tiles{grid-template-columns:1fr;gap:10px}.tile,.tile:nth-child(n+4){grid-column:auto;display:grid;grid-template-columns:54px 1fr;column-gap:16px;align-items:center;padding:16px;border-radius:24px}.tile i{grid-row:span 2;margin:0}.tile h3{align-self:end;font-size:20px}.tile p{align-self:start;margin-top:2px}
+  .peek{height:auto}.peek .win{border-radius:20px 20px 0 0;aspect-ratio:1/.8}.peek .win>img{inset:0 auto auto -24.6%;width:126%;height:auto;max-width:none}.peek .lights{display:none}
+  .tongues{padding:104px 0 88px}
+  .bento{grid-template-columns:1fr;gap:12px}.b,.b.wide,.b.blue{grid-column:auto;border-radius:30px;padding:26px;min-height:0}.b .art{margin-top:26px;min-height:190px}.boxes{width:100%}.zero{font-size:150px}
+  .shot{position:relative;left:auto;right:auto;top:auto;margin:24px -26px -26px}.shot .win{aspect-ratio:1/.72;border-radius:0;box-shadow:none}.shot .win>img{inset:0 auto auto -24.6%;width:126%;height:auto;max-width:none}.shot .lights{display:none}
+  .needs{padding:96px 0}dl>div{grid-template-columns:96px 1fr;gap:16px;padding:18px 0}
+  .end{min-height:640px;padding-top:112px}
+  footer{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:36px var(--gut) 40px;text-align:center}footer a{padding:12px 0}footer p{grid-column:1/-1;margin-top:14px}
+}
+@media(max-width:380px){.coffee img{height:38px}.coffee{top:28px}}
+@media(max-width:340px){:root{--gut:15px}nav .get{padding:0 13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.photo,.mac,.dock,.peek{transform:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="60" y1="26" x2="36" y2="76"><stop stop-color="#fff"/><stop offset=".55" stop-color="#c4c2ba"/><stop offset=".86" stop-color="#4a63f0"/></linearGradient>
+  <linearGradient id="gd" gradientUnits="userSpaceOnUse" x1="60" y1="26" x2="36" y2="76"><stop stop-color="#0e0e0e"/><stop offset=".55" stop-color="#3a3a3a"/><stop offset=".86" stop-color="#4a63f0"/></linearGradient>
+  <symbol id="down" viewBox="0 0 20 20"><path d="M10 2v11m0 0 4.5-4.5M10 13 5.500 8.500M3 17.500h14" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<nav aria-label="Main">
+  <a class="logo" href="#main"><svg viewBox="18 20 64 60" aria-hidden="true"><path d="M75 28H38L27 43l46 14-11 15H25" fill="none" stroke="url(#g)" stroke-width="11.500"/></svg><span>Silvex</span></a>
+  <a class="hide" href="#frames">Frames</a><a class="hide" href="#setup">Setup</a><a class="hide" href="#looks">Graphics</a><a class="hide" href="#needs">Your Mac</a>
+  <a class="get" href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg">Download</a>
+</nav>
+<a class="coffee" href="https://buymeacoffee.com/zidhuxd" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" width="545" height="153"></a>
+
+<main id="main">
+<section class="panel hero" data-scroll="exit">
+  <svg class="app" viewBox="18 20 64 60" aria-hidden="true"><path class="draw" pathLength="1" d="M75 28H38L27 43l46 14-11 15H25" fill="none" stroke="url(#gd)" stroke-width="11.500"/></svg>
+  <h1>Your game,<br>on your Mac.</h1>
+  <p class="lead">A free game launcher for Apple Silicon.</p>
+  <a class="btn dark" href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><svg aria-hidden="true"><use href="#down"/></svg>Download for Mac</a>
+  <small>50 MB. Bring a game you own.</small>
+  <div class="mac"><div class="screen"><div class="desk">
+    <div class="notch"></div><div class="bar"><b>Silvex</b><span>Edit</span><span>Window</span><span class="clock">9:41</span></div>
+    <div class="win fade" id="tour"><div class="lights"><i></i><i></i><i></i></div>
+      <img class="on" src="img/lang-en.webp" alt="Silvex asks for your language first" width="1800" height="1170"><img src="img/welcome-en.webp" alt="" width="1800" height="1170"><img src="img/guide2.webp" alt="" width="1800" height="1170"><img src="img/guide3.webp" alt="" width="1800" height="1170"><img src="img/guide6.webp" alt="" width="1800" height="1170"><img src="img/play.webp" alt="" width="1800" height="1170">
+      <svg class="cursor" viewBox="0 0 20 28" aria-hidden="true"><path d="M2 2v20l5-4.500 3.500 8 3.500-1.500-3.500-8H17z" fill="#000" stroke="#fff" stroke-width="1.600"/></svg>
+    </div></div></div></div>
+  <button class="pause" aria-label="Pause the app tour"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z"/></svg></button>
+</section>
+
+<section class="panel counter" data-scroll="in">
+  <div class="photo" style="background-image:url(img/dawn.webp)"></div>
+  <div class="mid"><h2>Every frame,<br>counted live.</h2><p class="lead">The number in your game is what you see each second. CPU and GPU sit right below it.</p></div>
+  <div class="dock" aria-hidden="true">
+    <div class="w"><b class="clock">9:41</b><span>Playing</span></div>
+    <div class="w row"><div class="ring"><svg viewBox="0 0 76 76" fill="none" stroke-width="7" stroke-linecap="round"><circle cx="38" cy="38" r="33" stroke="#4a4947"/><circle id="arc" cx="38" cy="38" r="33" stroke="#30d158" pathLength="100" stroke-dasharray="0 100"/></svg><b id="fps">0</b></div><div><b style="font-size:19px">Silvex FG</b><br><span>Frames on screen</span></div></div>
+    <div class="w"><div class="meter"><span>CPU</span><i id="cpu" style="--v:41%"></i><span id="cpuT">41%</span><span>GPU</span><i id="gpu" style="--v:93%"></i><span id="gpuT">93%</span></div></div>
+    <div class="w"><b>Warm</b><span>Heat</span></div>
+    <div class="w row full"><div style="flex:1;min-width:110px"><b style="font-size:19px">Your game</b><br><span>Smooth 1080</span><div class="track"></div></div><div class="go"><svg viewBox="0 0 16 16"><path d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z"/></svg></div></div>
+  </div>
+</section>
+
+<section class="panel glow" id="frames">
+  <div class="mid"><h2>One second, sixty frames.</h2><p class="lead">Your Mac draws some of them. Apple's MetalFX makes the ones in between.</p></div>
+  <div class="cards">
+    <div class="note" id="fg"><div class="top"><strong>1 second</strong><span id="count" aria-live="polite">15 drawn by the game</span></div><div class="grid" aria-hidden="true"></div>
+      <div class="seg" role="group" aria-label="Frame generation"><button data-x="1" aria-pressed="false">Off</button><button data-x="2" aria-pressed="false">2x</button><button data-x="3" aria-pressed="false">3x</button><button data-x="4" aria-pressed="true">4x</button></div></div>
+    <div class="note" id="coral" data-scroll="in"><div class="top"><strong>Shaders</strong><span id="pct">0%</span></div>
+      <div class="coral"><svg viewBox="0 0 220 230" aria-hidden="true"><g id="tree"></g></svg></div><p>Built before you play. About 20 minutes, only once.</p></div>
+  </div>
+</section>
+
+<section class="setup" id="setup" aria-label="Setup">
+  <div class="stage"><div class="photo" style="background-image:url(img/day.webp)"></div>
+    <h2>Set up once.<span class="serif">Play anytime.</span></h2>
+    <div class="pills" id="steps"><button aria-current="step">Language</button><button>Welcome</button><button>Your game</button><button>Graphics</button><button>Engine</button><button>Ready</button></div>
+    <div class="wrapwin"><div class="win fade" id="flow"><div class="lights"><i></i><i></i><i></i></div>
+      <img class="on" src="img/lang-en.webp" alt="Step one: choose your language" width="1800" height="1170"><img src="img/welcome-en.webp" alt="Step two: a short welcome" width="1800" height="1170"><img src="img/guide2.webp" alt="Step three: add your game folder" width="1800" height="1170"><img src="img/guide3.webp" alt="Step four: pick how the game should look" width="1800" height="1170"><video src="img/install.mp4" muted playsinline preload="auto" aria-label="Step five: the engine installs while the Silvex mark fills up"></video><img src="img/guide6.webp" alt="Last step: ready to play" width="1800" height="1170">
+    </div></div>
+  </div>
+</section>
+
+<section class="panel looks" id="looks" data-scroll="in">
+  <div class="mid"><h2>Pick a look.<br>Or let Silvex.</h2><p class="lead">Automatic reads your chip, memory and cooling. You can change every setting after that.</p></div>
+  <div class="tiles">
+    <div class="tile"><i style="background:linear-gradient(#ff9a5a,#f0752e)"><svg viewBox="0 0 24 24"><path d="M14 1 4 14h6l-2 9 12-14h-7z"/></svg></i><h3>Native 40</h3><p>Quickest controls</p></div>
+    <div class="tile"><i style="background:linear-gradient(#4cc9c5,#1fa3a3)"><svg viewBox="0 0 24 24" style="fill:none;stroke:#fff;stroke-width:2.600;stroke-linecap:round"><path d="M2 9h12a3 3 0 1 0-3-3M2 14h17a3 3 0 1 1-3 3M2 19h8"/></svg></i><h3>Smooth 1080</h3><p>Smoothest, stays cool</p></div>
+    <div class="tile"><i style="background:linear-gradient(#5f9bff,#2f5fe0)"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zm3 13h12l-4-6-3 4-2-2z" fill-rule="evenodd"/><circle cx="8" cy="8.500" r="1.600"/></svg></i><h3>Quality 1080</h3><p>Sharper, runs warmer</p></div>
+    <div class="tile"><i style="background:linear-gradient(#5fd394,#2fa866)"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM5 4h2v3H5zm4 0h2v3H9zm4 0h2v3h-2zm4 0h2v3h-2zM5 17h2v3H5zm4 0h2v3H9zm4 0h2v3h-2zm4 0h2v3h-2z"/></svg></i><h3>Low Memory</h3><p>For a Mac that struggles</p></div>
+    <div class="tile"><i style="background:linear-gradient(#f47bab,#db4c86)"><svg viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12z"/></svg></i><h3>Detail 1080</h3><p>For Max and Ultra chips</p></div>
+  </div>
+  <div class="peek wrapwin"><div class="win"><div class="lights"><i></i><i></i><i></i></div><img src="img/graphics.webp" alt="The Graphics page of Silvex with resolution, render scale and sharpness" loading="lazy" width="1800" height="1170"></div></div>
+</section>
+
+<section class="tongues" id="languages">
+  <h2>Speaks six languages.</h2>
+  <div class="pills" role="group" aria-label="Language of the app picture"><button data-l="en" aria-pressed="true">Hello</button><button data-l="zh-Hans" lang="zh" aria-pressed="false">你好</button><button data-l="ru" lang="ru" aria-pressed="false">Привет</button><button data-l="ar" lang="ar" aria-pressed="false">مرحبًا</button><button data-l="fr" lang="fr" aria-pressed="false">Bonjour</button><button data-l="hi" lang="hi" aria-pressed="false">नमस्ते</button></div>
+  <div class="wrapwin"><div class="win fade" id="tongue"><div class="lights"><i></i><i></i><i></i></div>
+    <img class="on" data-l="en" src="img/welcome-en.webp" alt="The welcome screen in English" loading="lazy" width="1800" height="1170"><img data-l="zh-Hans" src="img/welcome-zh-Hans.webp" alt="The welcome screen in Chinese" loading="lazy" width="1800" height="1170"><img data-l="ru" src="img/welcome-ru.webp" alt="The welcome screen in Russian" loading="lazy" width="1800" height="1170"><img data-l="ar" src="img/welcome-ar.webp" alt="The welcome screen in Arabic" loading="lazy" width="1800" height="1170"><img data-l="fr" src="img/welcome-fr.webp" alt="The welcome screen in French" loading="lazy" width="1800" height="1170"><img data-l="hi" src="img/welcome-hi.webp" alt="The welcome screen in Hindi" loading="lazy" width="1800" height="1170">
+  </div></div>
+</section>
+
+<section class="bento" aria-label="More in Silvex">
+  <div class="b wide" data-scroll="in"><h3>Sharp on the whole screen</h3><p>MetalFX builds a large picture from a small one.</p><div class="art"><div class="boxes"><div>Your display</div><div>1080p</div><div>Drawn</div></div></div></div>
+  <div class="b wide"><h3>Pad, keyboard or mouse</h3><p>Change any key. The buttons in the game follow the device you use.</p><div class="shot wrapwin"><div class="win"><div class="lights"><i></i><i></i><i></i></div><img src="img/controls.webp" alt="The Controls page of Silvex" loading="lazy" width="1800" height="1170"></div></div></div>
+  <div class="b"><h3>Steady sound</h3><p>Mixed on its own, away from the picture.</p><div class="art"><div class="wave" aria-hidden="true"></div></div></div>
+  <div class="b"><h3>Your saves stay yours</h3><p>Updates never touch them, and backups are checked.</p><div class="art"><div class="save"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 34 9v10c0 9-6 14-14 17C12 33 6 28 6 19V9z"/><path d="m13.500 19.500 5 5 9-10"/></svg></div></div></div>
+  <div class="b blue"><h3>Trackers inside</h3><p>No analytics, no sign-up, and the code is open.</p><div class="art"><div class="zero">0</div></div></div>
+</section>
+
+<section class="needs" id="needs">
+  <div><h2>Will it run on my Mac?</h2><p class="lead">Tested on one Mac so far: a MacBook Air M5 with 16&nbsp;GB. Other Macs are advice, not results.</p></div>
+  <dl>
+    <div><dt>Chip</dt><dd>Any Apple Silicon. M3 or newer is a better start.</dd></div>
+    <div><dt>Memory</dt><dd>16 GB or more.</dd></div>
+    <div><dt>macOS</dt><dd>26.4 or newer for the engine that comes with Silvex.</dd></div>
+    <div><dt>Space</dt><dd>6 GB for Silvex, plus your game.</dd></div>
+    <div><dt>From Apple</dt><dd>The free <a href="https://developer.apple.com/games/game-porting-toolkit/">Game Porting Toolkit</a>. You sign in at Apple to get it.</dd></div>
+    <div><dt>Your game</dt><dd>Silvex comes without games. Use a compatible copy you own.</dd></div>
+    <div><dt>First open</dt><dd>Apple has not notarized Silvex, so macOS asks once. Choose Open Anyway in Privacy &amp; Security.</dd></div>
+  </dl>
+</section>
+
+<section class="panel end" data-scroll="in">
+  <div class="photo" style="background-image:url(img/end.webp)"></div>
+  <h2>Free for your Mac.<span class="serif">Go and play.</span></h2><p class="lead">Drag it to Applications and it guides you from there.</p>
+  <a class="btn white" href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><svg aria-hidden="true"><use href="#down"/></svg>Download for Mac</a>
+</section>
+</main>
+<footer><a href="https://github.com/zidhuship/silvex">GitHub</a><a href="https://github.com/zidhuship/silvex/releases">Releases</a><a href="https://t.me/+HoHORj9xV2QzY2E9">Help on Telegram</a><a href="https://buymeacoffee.com/zidhuxd" target="_blank" rel="noopener">Buy me a coffee</a><p>Made by Sidharth S. Mac and MetalFX are trademarks of Apple Inc. Silvex is not made by Apple.</p></footer>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],still=matchMedia('(prefers-reduced-motion:reduce)').matches,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const show=(box,i)=>$$(':scope>img,:scope>video',box).forEach((e,k)=>e.classList.toggle('on',k===i));
+
+/* the clock on the drawn Mac is the visitor's own */
+const tick=()=>$$('.clock').forEach(e=>e.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));tick();setInterval(tick,2e4);
+
+/* hero: the real screens, clicked through */
+{const box=$('#tour'),cur=$('.cursor'),btn=$('.pause'),spots=[[50,92],[50,92],[50,92],[50,92],[50,92],[17,64]];let i=0,run=!still,seen=true,t;
+ const at=(x,y)=>{cur.style.left=x+'%';cur.style.top=y+'%'};
+ const next=()=>{clearTimeout(t);if(!run||!seen)return;t=setTimeout(()=>{at(...spots[i]);t=setTimeout(()=>{cur.classList.add('tap');t=setTimeout(()=>{cur.classList.remove('tap');i=(i+1)%6;show(box,i);at(62,i==5?70:78);next()},170)},850)},i==5?2400:1500)};
+ btn.onclick=()=>{run=!run;btn.setAttribute('aria-label',run?'Pause the app tour':'Play the app tour');btn.firstElementChild.innerHTML=run?'<path d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z"/>':'<path d="M4 2v12l10-6z"/>';next()};
+ if(still)btn.click(),run=false; new IntersectionObserver(e=>{seen=e[0].isIntersecting;next()}).observe(box);}
+
+/* one second as sixty cells */
+const kinds=[
+ '<g fill="C"><circle cx="16" cy="8" r="6"/><circle cx="24" cy="14" r="6"/><circle cx="21" cy="23" r="6"/><circle cx="11" cy="23" r="6"/><circle cx="8" cy="14" r="6"/></g><circle cx="16" cy="16.500" r="4.500" fill="#ffe27a"/>',
+ '<path fill="C" d="m16 2 4 9 10 1-7.500 6.500L25 29l-9-5.500L7 29l2.500-10.500L2 12l10-1z"/>',
+ '<path fill="C" d="M16 28C2 18 3 6 10 5c3 0 5 2 6 4 1-2 3-4 6-4 7 1 8 13-6 23z"/>',
+ '<path fill="C" d="M3 16c5-9 14-10 20-2l6-5v14l-6-5c-6 8-15 7-20-2z"/><circle cx="9" cy="14.500" r="1.700" fill="#fff"/>',
+ '<path fill="C" d="M5 27C2 12 12 3 28 4c1 16-8 26-23 23z"/><path d="M7 26C12 18 17 13 23 9" stroke="#fff8" stroke-width="2" fill="none"/>',
+ '<g fill="C"><ellipse cx="9" cy="11" rx="7" ry="8"/><ellipse cx="23" cy="11" rx="7" ry="8"/><ellipse cx="11" cy="23" rx="5" ry="6"/><ellipse cx="21" cy="23" rx="5" ry="6"/></g><rect x="14.500" y="7" width="3" height="20" rx="1.500" fill="#4b2b16"/>',
+ '<path fill="C" d="M16 2c6 8 10 12 10 18a10 10 0 0 1-20 0C6 14 10 10 16 2z"/>',
+ '<path fill="C" d="M2 16C2 6 30 6 30 16z"/><path d="M12 16h8v10a4 4 0 0 1-8 0z" fill="#fbe9cf"/><g fill="#fff"><circle cx="10" cy="12" r="2"/><circle cx="18" cy="10.500" r="2.200"/><circle cx="25" cy="13" r="1.600"/></g>',
+ '<g fill="C"><circle cx="11" cy="11" r="7"/><circle cx="21" cy="11" r="7"/><circle cx="16" cy="19" r="7"/></g><path d="M16 20v10" stroke="#2f8f46" stroke-width="3" stroke-linecap="round"/>'],
+ cols=['#ff7a45','#ffb52e','#ff5d8f','#4aa8ff','#46c266','#9fd63e','#3ec8d8','#f2503b','#6f83ff','#ffd23f'];
+const grid=$('#fg .grid'),frames=x=>{grid.innerHTML='';for(let i=0;i<60;i++){const c=document.createElement('div');c.className='cell'+(i%x?'':' real');c.style.setProperty('--w',(i*9)+'ms');if(i%x===0){const k=(i/x*4+i)%kinds.length|0;c.innerHTML=`<svg viewBox="0 0 32 32">${kinds[k].replaceAll('"C"','"'+cols[(i*7+k)%cols.length]+'"')}</svg>`}grid.append(c)}
+ $('#count').textContent=60/x+' drawn by the game';grid.classList.remove('live');requestAnimationFrame(()=>requestAnimationFrame(()=>on&&grid.classList.add('live')))};
+let on=still;new IntersectionObserver(e=>{if(e[0].isIntersecting){on=true;grid.classList.add('live')}},{threshold:.35}).observe(grid);frames(4);
+$$('.seg button').forEach(b=>b.onclick=()=>{$$('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b));frames(+b.dataset.x)});
+
+/* shaders grow like the coral in the reference card */
+const tips=[];{let s='',c='';const grow=(x,y,a,l,d)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;s+=`<path pathLength="1" data-d="${d}" d="M${x} ${y}Q${(x+X)/2+(d%2?5:-5)} ${(y+Y)/2} ${X} ${Y}" style="stroke-width:${9-d*1.7}"/>`;if(d==4){c+=`<circle cx="${X}" cy="${Y}" r="6.500"/>`;return}grow(X,Y,a-.42+(d%2)*.1,l*.74,d+1);grow(X,Y,a+.38+(d%2)*.08,l*.77,d+1)};grow(110,228,-Math.PI/2,62,0);$('#tree').innerHTML=s+c}
+const branches=$$('#tree path'),dots=$$('#tree circle');
+
+$('.wave').innerHTML=Array.from({length:17},(_,i)=>`<i style="--h:${22+Math.abs(Math.sin(i*1.35))*68|0};--w:${-i*.17}s"></i>`).join('');
+$$('[data-l]').filter(e=>e.tagName=='BUTTON').forEach(b=>b.onclick=()=>{$$('.tongues button').forEach(o=>o.setAttribute('aria-pressed',o===b));$$('#tongue img').forEach(i=>{i.loading='eager';i.classList.toggle('on',i.dataset.l==b.dataset.l)})});
+
+/* setup follows the scroll; the clip of the install is scrubbed by it */
+const setup=$('#setup'),flow=$('#flow'),clip=$('video',flow),pills=$$('#steps button'),marks=[0,.14,.28,.43,.58,.9];let step=0;
+pills.forEach((b,i)=>b.onclick=()=>scrollTo({top:setup.offsetTop+(marks[i]+.02)*(setup.offsetHeight-innerHeight),behavior:still?'auto':'smooth'}));
+const target=v=>{if(clip.readyState>1&&!clip.seeking&&Math.abs(clip.currentTime-v)>.02)clip.currentTime=v};
+let fps=0;
+function paint(){const h=innerHeight;
+ $$('[data-scroll]').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom<-200||r.top>h+200)return;e.style.setProperty('--p',clamp(e.dataset.scroll=='exit'?-r.top/(r.height*.8):(h-r.top)/(h+r.height)));e.style.setProperty('--in',still?1:clamp((h-r.top)/(Math.min(h,r.height)*.95)))});
+ const s=setup.getBoundingClientRect(),q=clamp(-s.top/(s.height-h));$('.stage').style.setProperty('--p',q);
+ let i=marks.findLastIndex(m=>q>=m);if(i!=step){step=i;show(flow,i);pills.forEach((b,k)=>k==i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))}
+ if(clip.duration)target(clamp((q-.6)/.27)*(clip.duration-.05));
+ const c=$('#coral').getBoundingClientRect(),g=still?1:clamp((h*.92-c.top)/(h*.72));$('#pct').textContent=Math.round(g*100)+'%';
+ branches.forEach(b=>b.style.setProperty('--g',clamp(g*5.4-b.dataset.d)));dots.forEach((d,k)=>d.style.setProperty('--b',g>.86+k*.008?1:0));
+ const d=+$('.counter').style.getPropertyValue('--in')||0,f=Math.round(60*clamp((d-.35)/.6));if(f!=fps){fps=f;$('#fps').textContent=f;$('#arc').setAttribute('stroke-dasharray',f/60*100+' 100')}}
+let q=0;const ask=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;paint()})};addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);clip.addEventListener('seeked',ask);clip.addEventListener('loadeddata',ask);paint();
+if(!still)setInterval(()=>{const r=$('.dock').getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)return;const a=36+Math.random()*12|0,b=89+Math.random()*8|0;for(const[n,v]of[['cpu',a],['gpu',b]]){$('#'+n).style.setProperty('--v',v+'%');$('#'+n+'T').textContent=v+'%'}},1500);
+if(!still)$('.draw').animate([{strokeDasharray:'0 1'},{strokeDasharray:'1 0'}],{duration:1300,easing:'cubic-bezier(.6,0,.2,1)'});
+</script>
+</body>
+</html>

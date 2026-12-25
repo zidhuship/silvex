@@ -2,7 +2,7 @@
 
 Some antivirus scanners show a warning for the Silvex disk image. We looked into it, and we believe it is a false alarm. This page explains what sets it off, what we checked, and what we could not confirm.
 
-Checked on 25 December 2026, for Silvex 2.0.
+Checked on 25 December 2026, for Silvex 2.0. Version 2.0.1 has the same Engine, so expect similar warnings.
 
 ## What VirusTotal shows
 
@@ -48,6 +48,12 @@ For Silvex 2.0 it should show:
 
 ```
 86471e82969f0267d58098b07873169937e3dc80fb2d150d5ceb5888c47e1aab
+```
+
+For Silvex 2.0.1 it should show:
+
+```
+8523af60bbf39f6bb8b9d6db04602c22776403b81c3590c9d05a8041b7c4b78b
 ```
 
 If it shows anything else, do not open the file. Other versions have their own checksum in `SHA256SUMS.txt` on the releases page.

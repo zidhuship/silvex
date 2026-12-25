@@ -631,6 +631,69 @@ import Foundation
         print("PASS · live stages, library symlinks, scoped Wine counts, retries, stale activity, ETA, skip and game startup")
     }
 
+    /// Setup must look for the engine where its script puts it, on every macOS, and say what stopped it.
+    static func reasonTests() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("Silvex-reason-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at:folder) }
+        try fm.createDirectory(at:folder,withIntermediateDirectories:true)
+        func write(_ macOS: String) throws { try Data("version=1.2-1\nmacos=\(macOS)\nfiles=3\nsha256=\(String(repeating:"a",count:64))\n".utf8).write(to:folder.appendingPathComponent("Engine.txt")) }
+        func named(_ script: String) throws -> String {
+            let text = try String(contentsOfFile:"../"+script,encoding:.utf8)
+            return try text.components(separatedBy:"\n").first { $0.hasPrefix("root=\"$parent/") }.map { String($0.dropFirst(14).prefix { $0 != "\"" }) } ?? { throw Problem("No folder in "+script) }()
+        }
+        try Data([1]).write(to:folder.appendingPathComponent("Engine.tar.xz"))
+        for name in ["engine.zsh","install.zsh"] { try Data().write(to:folder.appendingPathComponent(name)) }
+        for (macOS,script) in [("15.0","engine.zsh"),("99.0","install.zsh")] {
+            try write(macOS)
+            let place = Installer.folder(bundle:folder,base:folder)
+            precondition(place.lastPathComponent == (try! named(script)),"\(script) and the app use different folders")
+            precondition((PackedEngine.usable(bundle:folder,root:place) != nil) == (script == "engine.zsh"))
+        }
+        // An unmarked folder in the way: the engine is built in the other one, and found there.
+        try write("15.0")
+        try fm.createDirectory(at:Installer.folder(bundle:folder,base:folder),withIntermediateDirectories:true)
+        precondition(Installer.folder(bundle:folder,base:folder).lastPathComponent == (try! named("install.zsh")))
+        let built = folder.appendingPathComponent("built"), parts = Installer.unfinished(at:built)
+        precondition(parts.count == 7)
+        for name in parts {
+            let file = built.appendingPathComponent(name)
+            try fm.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try Data().write(to:file)
+        }
+        precondition(Installer.unfinished(at:built).isEmpty)
+
+        func message(_ body: String, setup: Bool = true) throws -> Problem {
+            let script = folder.appendingPathComponent("run.zsh")
+            try Data(body.utf8).write(to:script)
+            do { try Session.run(Job(script:script,arguments:[],environment:[:]),setup:setup) { _ in } } catch let error as Problem { return error }
+            throw Problem("Did not fail")
+        }
+        precondition(try! message("print 'cc: fatal error: missing.h not found'\nprint -u2 -P '%F{red}error:%f Homebrew could not install wget. Fix that and run ./setup.sh again'\nexit 1").message == "Homebrew could not install wget. Fix that and try again\n\nThe log says: cc: fatal error: missing.h not found")
+        precondition(try! message("print 'cp: x: No space left on device'\nprint -u2 'the bridge failed to build'\nexit 1").message.hasPrefix("Your disk is full."))
+        precondition(try! message("print 'curl: (6) Could not resolve host: a.b'\nexit 1").message.hasPrefix("A download failed."))
+        precondition(try! message("print 'checking for error.h... no'\nprint 'cc: warning: 0 errors'\nprint -u2 'Free at least 15 GB'\nexit 1").message == "Free at least 15 GB")
+        let long = "Error: The title's own DLLs are missing: A.dll, B.dll not in Z:\\Users\\someone\\Games, and neither the host nor WinMac provides them: the package is incomplete"
+        precondition(Report.known(long) == GameFile.incomplete("A.dll, B.dll"))
+        let log = Report.text("Reason",lines:["/Users/someone/Games/x.exe","Z:\\Users\\someone\\Games\\y"],game:"/Users/someone/Games/x.exe",home:"/Users/someone",user:"someone")
+        precondition(log.contains("<game folder>/x.exe") && log.contains("Z:<game folder>\\y") && !log.contains("someone") && log.contains("macOS"))
+
+        // A program that asks for the game's own files, alone in a folder.
+        var exe = Data(count:4096)
+        func put(_ value: Int, _ at: Int, _ size: Int = 4) { for i in 0..<size { exe[at+i] = UInt8((value >> (8*i)) & 255) } }
+        exe.replaceSubrange(0..<2,with:Data("MZ".utf8)); put(64,60)
+        exe.replaceSubrange(64..<70,with:Data([80,69,0,0,0x64,0x86])); put(1,70,2); put(240,84,2); put(2,86,2); put(0x20b,88,2)
+        put(0x600_0000,64+80); put(0x1000,88+120)
+        put(0x1000,88+240+12); put(2048,88+240+16); put(1024,88+240+20)
+        put(0x1100,1024+12); put(0x1180,1024+32)
+        exe.replaceSubrange(1280..<1298,with:Data("XboxBvhBuilder.dll".utf8)); exe.replaceSubrange(1408..<1420,with:Data("KERNEL32.dll".utf8))
+        let alone = folder.appendingPathComponent("alone"); try fm.createDirectory(at:alone,withIntermediateDirectories:true)
+        let program = alone.appendingPathComponent("game.exe"); try exe.write(to:program)
+        do { _ = try GameFile.inspect(program); fatalError("An incomplete game was accepted") } catch let error as Problem { precondition(error.message == GameFile.incomplete("XboxBvhBuilder.dll")) }
+        try Data().write(to:alone.appendingPathComponent("xboxbvhbuilder.DLL"))
+        _ = try GameFile.inspect(program)
+        print("PASS · app and setup scripts agree on the engine folder, real reasons for a failed setup, missing game files, private details")
+    }
     static func packedTests() throws {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory.appendingPathComponent("Silvex-packed-\(UUID().uuidString)")
@@ -742,6 +805,48 @@ import Foundation
         precondition(Language.current == .english && tr("Play") == "Play")
         print("PASS · six languages, every text complete, names and numbers kept")
     }
+    @MainActor static func guideTests() throws {
+        var library = Library()
+        precondition(Store.wantsGuide(library,seen:false,step:nil) && !Store.wantsGuide(library,seen:true,step:nil))
+        library.games = [Game(name:"One",path:"a.exe")]
+        precondition(!Store.wantsGuide(library,seen:false,step:nil),"Never for someone who already has a game")
+        precondition(Store.wantsGuide(library,seen:false,step:3),"It goes on where it was when Silvex was closed")
+        precondition(!Store.wantsGuide(library,seen:true,step:3))
+        let store = Store(preview:true)
+        precondition(store.guide == nil)
+        store.openGuide(); precondition(store.guide == 0)
+        store.showGuide(9); precondition(store.guide == 4)
+        store.closeGuide(); precondition(store.guide == nil)
+        store.busy = "Working"; store.openGuide(); precondition(store.guide == nil)
+        print("PASS · the first setup shows once, and only to someone new")
+    }
+    static func earlierTests(_ root: URL) throws {
+        typealias Copy = Earlier.Copy
+        let one = Copy(build:16,folder:100), again = Copy(build:16,folder:200), newer = Copy(build:28,folder:300)
+        precondition(!Earlier.asks(last:nil,now:one,found:false),"Nothing found, nothing to ask")
+        precondition(Earlier.asks(last:nil,now:one,found:true))
+        precondition(!Earlier.asks(last:one,now:one,found:true),"The same copy asks once")
+        precondition(Earlier.asks(last:one,now:again,found:true),"Installed again")
+        precondition(!Earlier.asks(last:one,now:newer,found:true),"An update keeps everything without a question")
+        precondition(Earlier.asks(last:newer,now:one,found:true),"Back to an older version")
+        precondition(Copy(one.text) == one && Copy("16") == nil && Copy(nil) == nil)
+        let fm = FileManager.default, dir = root.appendingPathComponent("Earlier"), trash = root.appendingPathComponent("Earlier Trash")
+        try fm.createDirectory(at:trash,withIntermediateDirectories:true)
+        var found = Earlier.find(in:dir); precondition(found.isEmpty)
+        for name in ["Library.json","Last scene.jpg","MetalCache/a/b.bin","Saves/one/saves/game.sav","Backups/one/game.sav","Engines/WinMac-1.3/.silvex-ready","Logs/last.txt"] {
+            let file = dir.appendingPathComponent(name)
+            try fm.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try Data("x".utf8).write(to:file)
+        }
+        found = Earlier.find(in:dir); precondition(found == Earlier.allCases)
+        try Earlier.startFresh(in:dir) { try fm.moveItem(at:$0,to:trash.appendingPathComponent($0.lastPathComponent)) }
+        found = Earlier.find(in:dir); precondition(found == [.saves,.engine])
+        for name in ["Saves/one/saves/game.sav","Backups/one/game.sav","Engines/WinMac-1.3/.silvex-ready","Logs/last.txt"] {
+            precondition(fm.fileExists(atPath:dir.appendingPathComponent(name).path),"\(name) must stay")
+        }
+        let moved = try fm.contentsOfDirectory(atPath:trash.path).sorted(); precondition(moved == ["Last scene.jpg","Library.json","MetalCache"])
+        print("PASS · a reinstall asks once, and starting fresh never touches saves, backups or the engine")
+    }
     @MainActor static func installTests(_ root: URL) throws {
         let home = root.appendingPathComponent("Test User")
         func misplaced(_ path: String) -> Bool { AppInstall.isMisplaced(URL(fileURLWithPath:path),home:home) }
@@ -758,8 +863,11 @@ import Foundation
         }
         precondition(Installer.missing(toolkit:nil,packed:true).isSubset(of:Set(Installer.steps(packed:true))))
         try packedTests()
+        try reasonTests()
         try ownEngineTests()
         try languageTests()
+        try guideTests()
+        try earlierTests(root)
         print("PASS · opening from Downloads or a translocated copy asks for a move to Applications")
     }
 }

@@ -153,6 +153,14 @@ import Combine
                 store.appsToQuit = [1]
             }
             if args[2] == "welcome" { store.library = Library() }
+            if args[2].hasPrefix("guide"), let step = Int(args[2].dropFirst(5)) {
+                if step < 2 || step == 7 { store.library = Library() }
+                store.library.automatic = true
+                if step == 4 || step == 5 { store.library.engine = ""; store.packed = true; store.absent = [.toolkit] }
+                if step == 5 { store.installing = true; store.busy = "Installing the engine…"; store.setupProgress = SetupProgress(packed:true); store.setupProgress.overall = 60 }
+                store.guide = step == 7 ? 2 : min(4,step)
+            }
+            if args[2] == "earlier" { store.earlier = Earlier.allCases }
         } else { store = Store() }
         let screen = NSHostingView(rootView:Dashboard(store:store))
         window = NSWindow(contentRect:NSRect(origin:.zero,size:Dashboard.size),styleMask:[.titled,.miniaturizable,.closable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
@@ -184,7 +192,7 @@ import Combine
         languageSubscription = store.$language.dropFirst().receive(on:DispatchQueue.main).sink { [weak self] _ in self?.buildMenu() }
         NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
             guard let self, event.window == self.window, NSApp.modalWindow == nil,
-                  self.store.page == .play, !self.store.locked,
+                  self.store.page == .play, self.store.guide == nil, !self.store.locked,
                   event.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty,
                   let digit = Int(event.charactersIgnoringModifiers ?? ""), (0...Preset.visible.count).contains(digit),
                   self.store.game?.supportsTuning != false else { return event }

@@ -9,7 +9,7 @@ struct Dashboard: View {
     static let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? ""
     @ObservedObject var store: Store
     private let clock = Timer.publish(every:2,on:.main,in:.common).autoconnect()
-    var body: some View {
+    private var main: some View {
         ZStack(alignment:.leading) {
             // Behind the sidebar as well, so its glass has something to bend.
             if store.page == .play { Backdrop(store:store).transition(.opacity) }
@@ -25,6 +25,9 @@ struct Dashboard: View {
             }.frame(maxWidth:.infinity,maxHeight:.infinity).padding(.leading,Sidebar.width+10)
             Sidebar(store:store).padding(10)
         }
+    }
+    var body: some View {
+        Group { if let step = store.guide { GuideView(store:store,step:step).transition(.opacity) } else { main.transition(.opacity) } }
         .id(store.language)
         .environment(\.layoutDirection,store.language.rightToLeft ? .rightToLeft : .leftToRight)
         .ignoresSafeArea()
@@ -36,7 +39,9 @@ struct Dashboard: View {
         .onAppear { store.loadScene() }
         .onReceive(clock) { _ in store.refresh() }
         .sheet(isPresented:Binding(get:{!store.openApps.isEmpty},set:{ if !$0 { store.closeApps(.cancel) } })) { OpenAppsPanel(store:store).interactiveDismissDisabled(store.quitting) }
+        .sheet(isPresented:Binding(get:{!store.earlier.isEmpty},set:{ if !$0, !store.earlier.isEmpty { store.keepEarlier() } })) { EarlierPanel(store:store).interactiveDismissDisabled() }
         .alert("Silvex",isPresented:Binding(get:{store.problem != nil},set:{if !$0 { store.problem=nil }})) {
+            if let log = store.problemLog { Button(tr("Copy Details")) { store.copy(log) } }
             Button(tr("OK"),role:.cancel) {}
         } message: { Text(tr:store.problem ?? "") }
     }

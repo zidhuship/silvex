@@ -17,9 +17,62 @@ enum Page: String, CaseIterable {
     }
 }
 
+/// Why the last setup stopped, for the Setup page, and the text to send to someone who can help.
+struct Failure { let reason: String; let log: String }
+
+/// Turns what a script wrote into the reason it stopped.
+enum Report {
+    static func bare(_ text: String) -> String {
+        let plain = text.replacingOccurrences(of:"\u{1B}\\[[0-9;]*[A-Za-z]",with:"",options:.regularExpression)
+        return String(String.UnicodeScalarView(plain.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }))
+    }
+    private static func has(_ text: String, _ pattern: String) -> Bool { text.range(of:pattern,options:[.regularExpression,.caseInsensitive]) != nil }
+    static func isError(_ line: String) -> Bool {
+        has(line,#"(^|\W)(error|fatal|failed|no space left|permission denied|could not|cannot|unable to)(\W|$)"#)
+            && !has(line,#"\b(0|no) errors?\b|warning:|^checking "#)
+    }
+    /// A reason a player can act on, for the common ones.
+    static func known(_ line: String) -> String? {
+        if let start = line.range(of:"own DLLs are missing: "), let end = line.range(of:" not in ",range:start.upperBound..<line.endIndex) {
+            return GameFile.incomplete(String(line[start.upperBound..<end.lowerBound]))
+        }
+        if has(line,"no space left on device") { return "Your disk is full. Free some space, then try again." }
+        if has(line,#"could not resolve host|curl: \((6|7|18|28|35|56)\)|failed to connect|connection (reset|timed out)|network is unreachable"#) { return "A download failed. Check your internet connection, then try again." }
+        if has(line,"agree.*license|license.*agree|xcodebuild -license") { return "Apple's developer tools are waiting for their license. Open Terminal, run “sudo xcodebuild -license”, then try again." }
+        return nil
+    }
+    /// The last line is what the script says itself. During setup an earlier error often says what caused it.
+    static func reason(_ last: String, lines: [String], setup: Bool, code: Int32) -> String {
+        if let clear = known(last) { return clear }
+        let recent = setup ? Array(lines.suffix(60)) : []
+        if let clear = recent.suffix(8).reversed().lazy.compactMap(known).first { return clear }
+        let own = last.isEmpty ? "The engine exited with code \(code). Check your installation."
+            : Library.plain(last).replacingOccurrences(of:"^error: ",with:"",options:.regularExpression).replacingOccurrences(of:"run ./setup.sh again",with:"try again")
+        guard let cause = recent.dropLast().last(where:{ isError($0) && $0 != last }) else { return own }
+        return own + "\n\nThe log says: " + String(Library.plain(cause).prefix(300))
+    }
+    /// For the clipboard. The names of the player and their folders stay out of it.
+    static func text(_ reason: String, lines: [String], game: String? = nil, home: String = NSHomeDirectory(), user: String = NSUserName()) -> String {
+        var size = 0
+        sysctlbyname("machdep.cpu.brand_string",nil,&size,nil,0)
+        var chip = [CChar](repeating:0,count:max(size,1))
+        sysctlbyname("machdep.cpu.brand_string",&chip,&size,nil,0)
+        let info = Bundle.main.infoDictionary
+        let version = "Silvex \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        let mac = "macOS \(ProcessInfo.processInfo.operatingSystemVersionString), \(String(cString:chip)), \(ProcessInfo.processInfo.physicalMemory/1_073_741_824) GB"
+        var text = ([version,mac,"",reason] + (lines.isEmpty ? [] : ["","Last lines:"] + lines.map(Library.plain))).joined(separator:"\n")
+        var hidden = [(home,"~"),(user,"<user>")]
+        if let game { hidden.insert((URL(fileURLWithPath:game).deletingLastPathComponent().path,"<game folder>"),at:0) }
+        for (name,new) in hidden where name.count > 2 {
+            text = text.replacingOccurrences(of:name.replacingOccurrences(of:"/",with:"\\"),with:new).replacingOccurrences(of:name,with:new)
+        }
+        return text
+    }
+}
+
 // Drain both output streams, retaining only the last diagnostic and real sample lines.
 enum Session {
-    static func run(_ job: Job, output: (String) -> Void = { _ in }, queue: @escaping (ShaderTick) -> Void = { _ in }, load: @escaping (ShaderLoad) -> Void = { _ in }, sample: @escaping (Sample) -> Void) throws {
+    static func run(_ job: Job, setup: Bool = false, output: (String) -> Void = { _ in }, queue: @escaping (ShaderTick) -> Void = { _ in }, load: @escaping (ShaderLoad) -> Void = { _ in }, sample: @escaping (Sample) -> Void) throws {
         let task = job.process()
         let pipe = Pipe()
         task.standardOutput = pipe
@@ -27,7 +80,7 @@ enum Session {
         try task.run()
         pipe.fileHandleForWriting.closeFile()
         var line = Data()
-        var last = "", crashed = false
+        var last = "", crashed = false, lines = [String]()
         // The engine's own log lines start with a time, sometimes after a colour code. They explain nothing to a player.
         func log(_ text: String) -> Bool {
             text.range(of:"^(\u{1B}\\[[0-9;]*m)*[0-9]{4}-[0-9]{2}-[0-9]{2}T",options:.regularExpression) != nil
@@ -42,7 +95,12 @@ enum Session {
             if text.contains("unhandled exception") { crashed = true }
             if let value = Sample.read(text) { sample(value) }
             else if tick == nil && step == nil && !text.isEmpty && !log(text) {
-                last = String(text.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }.prefix(220).map(Character.init))
+                last = String(Report.bare(text).prefix(600))
+            }
+            // The end of the output, for “Copy Details”. Progress lines say nothing about a failure.
+            if !text.isEmpty, tick == nil, step == nil, !text.hasPrefix("SX_PERCENT") {
+                lines.append(String(Report.bare(text).prefix(400)))
+                if lines.count > 200 { lines.removeFirst(100) }
             }
         }
         while true {
@@ -58,8 +116,8 @@ enum Session {
         if !line.isEmpty { consume(line) }
         task.waitUntilExit()
         if task.terminationStatus != 0 {
-            if crashed { throw Problem("The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.") }
-            throw Problem(last.isEmpty ? "The engine exited with code \(task.terminationStatus). Check your installation." : Library.plain(last))
+            if crashed { throw Problem("The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.",lines:lines.suffix(100)) }
+            throw Problem(Report.reason(last,lines:lines,setup:setup,code:task.terminationStatus),lines:lines.suffix(100))
         }
     }
 }
@@ -72,6 +130,10 @@ enum Session {
         }
     }
     @Published var page = Page.play
+    // The step of the first setup, 0 to 4. Nil when it is closed.
+    @Published var guide: Int?
+    // What an earlier install left, while Silvex asks about it.
+    @Published var earlier: [Earlier] = []
     @Published var language = Language.saved {
         didSet {
             Language.current = language
@@ -80,7 +142,14 @@ enum Session {
     }
     @Published var busy = ""
     @Published var status = ""
-    @Published var problem: String?
+    @Published var problem: String? { didSet { if problem == nil { problemLog = nil } } }
+    /// What “Copy Details” in the message copies.
+    @Published var problemLog: String?
+    @Published var setupFailure: Failure?
+    func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text,forType:.string)
+    }
     @Published var sample: Sample?
     @Published var gpu: Int?
     @Published var ram: Double?
@@ -281,6 +350,9 @@ enum Session {
             if library.engine.isEmpty && Installer.ready { library.engine = Installer.root.path }
             persistent = true
             useIncluded()
+            let step = UserDefaults.standard.object(forKey:"GuideStep") as? Int
+            if Self.wantsGuide(library,seen:UserDefaults.standard.bool(forKey:"GuideSeen"),step:step) { guide = max(0,min(4,step ?? 0)) }
+            lookForEarlier()
         } catch {
             problem = "Cannot read Library.json. Your original file will be preserved. \(error.localizedDescription)"
         }
@@ -294,6 +366,74 @@ enum Session {
         scanCache()
         refresh()
         checkSteps()
+    }
+
+    // MARK: First setup
+
+    /// Only for someone new: no game yet, or in the middle of it when Silvex was closed. Finished or skipped, it stays away.
+    static func wantsGuide(_ library: Library, seen: Bool, step: Int?) -> Bool { !seen && (library.games.isEmpty || step != nil) }
+    /// True until the check has found that nothing is missing for the engine.
+    var engineStepsLeft: Bool { absent?.isEmpty != true }
+    func openGuide() { guard !locked else { return }; page = .play; showGuide(0) }
+    func showGuide(_ step: Int) {
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration:0.28)) { guide = max(0,min(4,step)) }
+        if !isPreview { UserDefaults.standard.set(guide,forKey:"GuideStep") }
+        checkSteps()
+    }
+    /// During the first setup another choice takes the place of the wrong one, which was never played.
+    func changeGuideGame() {
+        let old = game
+        add()
+        guard let old, let new = game, old.id != new.id, old.lastPlay == nil,
+              isPreview || !UserDefaults.standard.bool(forKey:"GuideSeen") else { return }
+        library.games.removeAll { $0.id == old.id }
+    }
+    func closeGuide(play: Bool = false) {
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration:0.28)) { guide = nil }
+        if !isPreview {
+            UserDefaults.standard.set(true,forKey:"GuideSeen")
+            UserDefaults.standard.removeObject(forKey:"GuideStep")
+        }
+        // The main screen comes first, then the questions before a game.
+        if play { DispatchQueue.main.asyncAfter(deadline:.now()+0.4) { self.launch() } }
+    }
+
+    // MARK: Files of an earlier install
+
+    private static let copyKey = "InstalledCopy"
+    private var installed: Earlier.Copy? { Earlier.Copy(app:Bundle.main.bundleURL,build:Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "") }
+    private func lookForEarlier() {
+        guard let now = installed else { return }
+        let found = Earlier.find(in:Library.directory)
+        if Earlier.asks(last:Earlier.Copy(UserDefaults.standard.string(forKey:Self.copyKey)),now:now,found:!found.isEmpty) { earlier = found }
+        else { UserDefaults.standard.set(now.text,forKey:Self.copyKey) }
+    }
+    func keepEarlier() {
+        earlier = []
+        if !isPreview, let installed { UserDefaults.standard.set(installed.text,forKey:Self.copyKey) }
+    }
+    /// Saves, backups and the engine stay where they are.
+    func startFresh() {
+        guard !locked else { return }
+        if persistent {
+            do { try Earlier.startFresh(in:Library.directory) } catch {
+                problem = "Could not move everything to the Trash. \(error.localizedDescription)"
+                keepEarlier()
+                return
+            }
+            var fresh = Library()
+            fresh.automatic = true
+            // An older engine can still hold saves, which are copied before the next game.
+            fresh.oldEngine = library.oldEngine
+            if Installer.ready { fresh.engine = Installer.root.path }
+            library = fresh
+            loadScene()
+            resetStatus()
+            scanCache()
+            UserDefaults.standard.removeObject(forKey:"GuideSeen")
+        }
+        keepEarlier()
+        openGuide()
     }
 
     func scanCache() {
@@ -714,6 +854,7 @@ enum Session {
                         }
                         self.verified = false
                         self.status = "Check your setup"
+                        self.problemLog = Report.text(error.localizedDescription,lines:(error as? Problem)?.lines ?? [],game:self.game?.path)
                         self.problem = error.localizedDescription
                     }
                 }

@@ -5,7 +5,7 @@
 <p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
-<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%202.0-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 2.0"></a>
+<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%202.0.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 2.0.1"></a>
 </p>
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a> 
@@ -164,7 +164,9 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 | **Trails behind moving things** | Turn off frame generation in Graphics |
 | **Presets change nothing** | Press Fn + F10 in the game and set its upscaler, frame generation and scaling to Default |
 | **"Silvex can't be opened"** | Version 1.0 could fail like this after installing itself. Download the newest version and drag it to Applications |
-| **Setup stopped** | Open **Setup**, finish any step without a tick, then click the button again. Your saves stay in place |
+| **"Engine setup did not finish. Retry from Setup."** | A mistake in 2.0 on macOS older than 26.4: the engine was built, but Silvex looked for it in the wrong folder. Update to 2.0.1, which finds it without building it again |
+| **"The game folder is incomplete"** or **"The title's own DLLs are missing"** | The `.exe` is not beside the rest of the game's files. Put it back in its original folder and choose it there, or extract the whole game again |
+| **Setup stopped** | Open **Setup**, finish any step without a tick, then click the button again. The message says what went wrong, and **Copy Details** copies it for the help group. Your saves stay in place |
 | **"Engine source changed"** | Setup never overwrites your edits. Move the engine folder aside, keep it for its saves, and set up again |
 | **The game is not accepted**, "is not the game itself" or "too small in memory" | You chose a launcher or an installer. Choose the large `.exe` in the same folder as the `.rpf` files. From 1.2.2 on you can also choose the whole game folder, and Silvex finds it |
 

@@ -203,7 +203,9 @@ struct Library: Codable {
 
 struct Problem: LocalizedError {
     let message: String
-    init(_ message: String) { self.message = message }
+    /// What the engine or its setup wrote before it stopped.
+    var lines = [String]()
+    init(_ message: String, lines: [String] = []) { self.message = message; self.lines = lines }
     var errorDescription: String? { message }
 }
 

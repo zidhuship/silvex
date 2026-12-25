@@ -2984,13 +2984,6 @@ The engine needs {1} GB available. Your home drive has {2}.
 Le moteur demande {1} Go. Votre disque a {2}.
 इंजन को {1} GB जगह चाहिए। आपकी डिस्क पर {2}।
 
-Engine setup did not finish. Retry from Setup.
-引擎安装未完成。请在“设置”中重试。
-Установка движка не завершилась. Повторите в настройках.
-لم يكتمل إعداد المحرّك. أعد المحاولة من الإعدادات.
-L’installation du moteur n’est pas terminée. Réessayez depuis Réglages.
-इंजन सेटअप पूरा नहीं हुआ। सेटिंग्स से फिर कोशिश करें।
-
 Finish the current session before quitting Silvex. You can minimize the window.
 退出 Silvex 前请先结束当前游戏。你可以最小化窗口。
 Завершите текущий сеанс, прежде чем закрыть Silvex. Окно можно свернуть.
@@ -3578,3 +3571,486 @@ Below its limit
 أقل من حدّه
 Sous sa limite
 सीमा से कम
+
+Add your game
+添加你的游戏
+Добавьте игру
+أضف لعبتك
+Ajoutez votre jeu
+अपना गेम जोड़ें
+
+Choose Your Game
+选择你的游戏
+Выбрать игру
+اختر لعبتك
+Choisir votre jeu
+अपना गेम चुनें
+
+The first start is slow, once
+首次启动较慢，仅此一次
+Первый запуск медленный, но только один раз
+التشغيل الأول بطيء، مرة واحدة فقط
+Le premier démarrage est lent, une seule fois
+पहली शुरुआत धीमी है, बस एक बार
+
+Your saves are kept
+你的存档会保留
+Сохранения остаются
+تبقى ملفات حفظك
+Vos parties sont conservées
+आपके सेव बने रहते हैं
+
+Close other large apps
+关闭其他大型应用
+Закройте другие большие приложения
+أغلق التطبيقات الكبيرة الأخرى
+Fermez les autres grandes apps
+दूसरे बड़े ऐप बंद करें
+
+A browser alone can use the memory your game needs.
+仅一个浏览器就可能占用游戏所需的内存。
+Один только браузер может занять память, нужную игре.
+قد يستهلك المتصفح وحده الذاكرة التي تحتاجها لعبتك.
+Un navigateur seul peut prendre la mémoire dont votre jeu a besoin.
+अकेला ब्राउज़र ही वह मेमोरी ले सकता है जो गेम को चाहिए।
+
+Choose your language
+选择语言
+Выберите язык
+اختر لغتك
+Choisissez votre langue
+अपनी भाषा चुनें
+
+You can change it later in Setup.
+稍后可以在“设置”中更改。
+Потом его можно сменить в «Настройках».
+يمكنك تغييرها لاحقًا في الإعدادات.
+Vous pourrez la changer plus tard dans Réglages.
+इसे बाद में सेटिंग्स में बदल सकते हैं।
+
+Welcome to Silvex
+欢迎使用 Silvex
+Добро пожаловать в Silvex
+مرحبًا بك في Silvex
+Bienvenue dans Silvex
+Silvex में आपका स्वागत है
+
+Made for this Mac
+适合这台 Mac
+Подстроен под этот Mac
+مهيأ لهذا الـ Mac
+Adapté à ce Mac
+इस Mac के लिए तैयार
+
+Your game is added
+游戏已添加
+Игра добавлена
+أُضيفت لعبتك
+Votre jeu est ajouté
+आपका गेम जुड़ गया
+
+Silvex opens it from where it is.
+Silvex 会从原来的位置打开它。
+Silvex открывает её там, где она лежит.
+يفتحها Silvex من مكانها.
+Silvex l’ouvre là où il se trouve.
+Silvex इसे वहीं से खोलता है जहाँ यह है।
+
+Change…
+更改…
+Сменить…
+تغيير…
+Changer…
+बदलें…
+
+Not sure? Keep Automatic. You can change it at any time.
+不确定？保留“自动”即可。随时可以更改。
+Не уверены? Оставьте «Авто». Изменить можно в любой момент.
+لست متأكدًا؟ اترك الخيار التلقائي. يمكنك تغييره في أي وقت.
+Pas sûr ? Gardez Automatique. Vous pouvez changer à tout moment.
+पक्का नहीं? ऑटोमैटिक रहने दें। इसे कभी भी बदल सकते हैं।
+
+Installing the engine
+正在安装引擎
+Установка движка
+جارٍ تثبيت المحرك
+Installation du moteur
+इंजन इंस्टॉल हो रहा है
+
+Open Silvex
+打开 Silvex
+Открыть Silvex
+فتح Silvex
+Ouvrir Silvex
+Silvex खोलें
+
+Hide This
+隐藏
+Скрыть
+إخفاء
+Masquer
+छिपाएँ
+
+Finish Later
+稍后完成
+Закончить позже
+الإكمال لاحقًا
+Terminer plus tard
+बाद में पूरा करें
+
+Skip Setup
+跳过设置
+Пропустить
+تخطي الإعداد
+Passer
+सेटअप छोड़ें
+
+Run Setup Again
+重新运行设置向导
+Пройти настройку снова
+تشغيل الإعداد مجددًا
+Refaire la préparation
+सेटअप फिर से चलाएँ
+
+Continue
+继续
+Продолжить
+متابعة
+Continuer
+आगे बढ़ें
+
+Play your game on your Mac.
+在你的 Mac 上玩你的游戏。
+Играйте в свою игру на Mac.
+العب لعبتك على جهاز Mac.
+Jouez à votre jeu sur votre Mac.
+अपना गेम अपने Mac पर खेलें।
+
+Silvex picks the best settings for you.
+Silvex 会为你选择最佳设置。
+Silvex сам выберет лучшие настройки.
+يختار Silvex أفضل الإعدادات لك.
+Silvex choisit les meilleurs réglages pour vous.
+Silvex आपके लिए सबसे अच्छी सेटिंग्स चुनता है।
+
+Silvex comes without games. Your files are never changed.
+Silvex 不附带游戏。你的文件绝不会被更改。
+В Silvex нет игр. Ваши файлы никогда не меняются.
+لا يحتوي Silvex على ألعاب. ولا تتغيّر ملفاتك أبدًا.
+Silvex est fourni sans jeu. Vos fichiers ne sont jamais modifiés.
+Silvex के साथ कोई गेम नहीं आता। आपकी फ़ाइलें कभी नहीं बदलतीं।
+
+Set up in a few minutes
+几分钟即可完成设置
+Настройка за несколько минут
+الإعداد خلال دقائق
+Configuré en quelques minutes
+कुछ ही मिनटों में सेटअप
+
+You only do this once.
+只需设置一次。
+Это нужно только один раз.
+تفعل هذا مرة واحدة فقط.
+À faire une seule fois.
+यह बस एक बार करना है।
+
+Choose the whole game folder. Silvex finds the rest.
+选择整个游戏文件夹，其余由 Silvex 完成。
+Выберите всю папку игры. Остальное найдёт Silvex.
+اختر مجلد اللعبة كاملًا. ويجد Silvex الباقي.
+Choisissez le dossier complet du jeu. Silvex trouve le reste.
+पूरा गेम फ़ोल्डर चुनें। बाकी Silvex ढूँढ लेगा।
+
+Nothing is copied or moved.
+不会复制或移动任何内容。
+Ничего не копируется и не переносится.
+لا يُنسخ أو يُنقل أي شيء.
+Rien n’est copié ni déplacé.
+कुछ भी कॉपी या मूव नहीं होता।
+
+You can also choose the large .exe next to the .rpf files. Not a launcher or an installer.
+也可以选择 .rpf 文件旁边的大型 .exe。不要选启动器或安装程序。
+Можно выбрать и большой .exe рядом с файлами .rpf. Не лаунчер и не установщик.
+يمكنك أيضًا اختيار ملف .exe الكبير بجوار ملفات .rpf. وليس مشغّلًا أو برنامج تثبيت.
+Vous pouvez aussi choisir le gros .exe à côté des fichiers .rpf. Pas un lanceur ni un installateur.
+आप .rpf फ़ाइलों के पास वाली बड़ी .exe भी चुन सकते हैं। लॉन्चर या इंस्टॉलर नहीं।
+
+How should it look?
+画面要怎样？
+Какой должна быть картинка?
+كيف تريد شكل الصورة؟
+Quel rendu voulez-vous ?
+गेम कैसा दिखे?
+
+Best for most people
+适合大多数人
+Подходит большинству
+الأفضل لمعظم الناس
+Idéal pour la plupart
+ज़्यादातर लोगों के लिए सबसे अच्छा
+
+Smoothest, stays cool
+最流畅，发热低
+Самый плавный, меньше нагрев
+الأكثر سلاسة وبرودة
+Le plus fluide, chauffe peu
+सबसे स्मूद, ठंडा रहता है
+
+Sharper, runs warmer
+更清晰，发热更高
+Чётче, но теплее
+أوضح، لكنه أسخن
+Plus net, chauffe plus
+ज़्यादा साफ़, थोड़ा गर्म
+
+Quickest controls, up to 40 FPS
+操作响应最快，最高 40 FPS
+Быстрый отклик, до 40 FPS
+أسرع استجابة، حتى 40 FPS
+Commandes les plus vives, jusqu’à 40 FPS
+सबसे तेज़ कंट्रोल, 40 FPS तक
+
+If the game closes by itself
+如果游戏自行关闭
+Если игра сама закрывается
+إذا كانت اللعبة تُغلق من تلقاء نفسها
+Si le jeu se ferme tout seul
+अगर गेम खुद बंद हो जाए
+
+Sharpest, for Max and Ultra chips
+最清晰，适合 Max 和 Ultra 芯片
+Самый чёткий, для чипов Max и Ultra
+الأوضح، لشرائح Max وUltra
+Le plus net, pour puces Max et Ultra
+सबसे साफ़, Max और Ultra चिप के लिए
+
+One last thing
+最后一步
+И последнее
+خطوة أخيرة
+Une dernière chose
+बस एक आखिरी बात
+
+Your Mac needs these to run the game.
+你的 Mac 需要这些才能运行游戏。
+Это нужно Mac, чтобы запускать игру.
+يحتاج جهاز Mac إلى هذه لتشغيل اللعبة.
+Votre Mac en a besoin pour lancer le jeu.
+गेम चलाने के लिए आपके Mac को इनकी ज़रूरत है।
+
+Add a game on the main screen to start.
+在主屏幕上添加游戏即可开始。
+Добавьте игру на главном экране, чтобы начать.
+أضف لعبة في الشاشة الرئيسية للبدء.
+Ajoutez un jeu sur l’écran principal pour commencer.
+शुरू करने के लिए मुख्य स्क्रीन पर गेम जोड़ें।
+
+Good to know:
+温馨提示：
+Полезно знать:
+من المفيد أن تعرف:
+Bon à savoir :
+जानने लायक बातें:
+
+Step {1} of {2}
+第 {1} 步，共 {2} 步
+Шаг {1} из {2}
+الخطوة {1} من {2}
+Étape {1} sur {2}
+{2} में से कदम {1}
+
+It takes about 20 minutes. After that it is much faster.
+大约需要 20 分钟。之后会快得多。
+Он займёт около 20 минут. Потом будет намного быстрее.
+يستغرق نحو 20 دقيقة. وبعدها يصبح أسرع بكثير.
+Il prend environ 20 minutes. Ensuite, c’est bien plus rapide.
+इसमें लगभग 20 मिनट लगते हैं। उसके बाद बहुत तेज़।
+
+Updates never touch them.
+更新绝不会改动它们。
+Обновления их не трогают.
+لا تمسّها التحديثات أبدًا.
+Les mises à jour n’y touchent jamais.
+अपडेट इन्हें कभी नहीं छूते।
+
+Stuck?
+遇到问题？
+Не получается?
+هل واجهت مشكلة؟
+Bloqué ?
+अटक गए?
+
+Ask in the Silvex group on Telegram.
+在 Telegram 的 Silvex 群组中提问。
+Спросите в группе Silvex в Telegram.
+اسأل في مجموعة Silvex على Telegram.
+Demandez dans le groupe Silvex sur Telegram.
+Telegram पर Silvex ग्रुप में पूछें।
+
+Your games and settings
+你的游戏和设置
+Ваши игры и настройки
+ألعابك وإعداداتك
+Vos jeux et réglages
+आपके गेम और सेटिंग्स
+
+No game added yet.
+尚未添加游戏。
+Игра ещё не добавлена.
+لم تُضف لعبة بعد.
+Aucun jeu ajouté.
+अभी कोई गेम नहीं जोड़ा गया।
+
+Ready to use again.
+可以继续使用。
+Можно использовать снова.
+جاهزة للاستخدام مجددًا.
+Prêts à resservir.
+फिर से इस्तेमाल के लिए तैयार।
+
+Your saves
+你的存档
+Ваши сохранения
+ملفات حفظك
+Vos sauvegardes
+आपके सेव
+
+Always kept, whatever you choose.
+无论如何选择都会保留。
+Останутся при любом выборе.
+تبقى دائمًا مهما اخترت.
+Toujours conservées, quel que soit votre choix.
+आप जो भी चुनें, ये हमेशा रहेंगे।
+
+Finished shaders
+已完成的着色器
+Готовые шейдеры
+المظلّلات المكتملة
+Shaders déjà prêts
+तैयार शेडर
+
+Keep them and the game starts faster.
+保留它们，游戏启动更快。
+С ними игра запускается быстрее.
+أبقها لتبدأ اللعبة أسرع.
+Gardez-les : le jeu démarre plus vite.
+इन्हें रखें, गेम जल्दी शुरू होगा।
+
+Already installed.
+已安装。
+Уже установлен.
+مثبّت بالفعل.
+Déjà installé.
+पहले से इंस्टॉल है।
+
+From an earlier version. Silvex brings a newer one.
+来自旧版本。Silvex 自带更新的版本。
+От старой версии. В Silvex есть новее.
+من إصدار سابق. يأتي Silvex بإصدار أحدث.
+D’une version précédente. Silvex en apporte un plus récent.
+पुराने वर्शन का है। Silvex में नया वाला है।
+
+Welcome back
+欢迎回来
+С возвращением
+مرحبًا بعودتك
+Bon retour
+वापसी पर स्वागत है
+
+Silvex was on this Mac before. These files are still here:
+这台 Mac 以前安装过 Silvex。以下文件仍然存在：
+Silvex уже был на этом Mac. Остались эти файлы:
+كان Silvex على هذا الـ Mac من قبل. ما زالت هذه الملفات موجودة:
+Silvex était déjà sur ce Mac. Ces fichiers sont toujours là :
+Silvex इस Mac पर पहले भी था। ये फ़ाइलें अब भी यहाँ हैं:
+
+Keep Everything
+全部保留
+Оставить всё
+الاحتفاظ بكل شيء
+Tout garder
+सब कुछ रखें
+
+Start Fresh
+重新开始
+Начать заново
+البدء من جديد
+Repartir de zéro
+नए सिरे से शुरू करें
+
+Start Fresh moves your settings and shaders to the Trash. Your saves and the engine stay.
+“重新开始”会将设置和着色器移到废纸篓。存档和引擎会保留。
+«Начать заново» переносит настройки и шейдеры в Корзину. Сохранения и движок останутся.
+ينقل «البدء من جديد» إعداداتك والمظلّلات إلى سلة المهملات. وتبقى ملفات حفظك والمحرك.
+« Repartir de zéro » met vos réglages et shaders à la corbeille. Vos sauvegardes et le moteur restent.
+“नए सिरे से शुरू करें” सेटिंग्स और शेडर को ट्रैश में ले जाता है। आपके सेव और इंजन बने रहते हैं।
+
+Could not move everything to the Trash. {a}
+无法将全部内容移到废纸篓。{a}
+Не удалось перенести всё в Корзину. {a}
+تعذّر نقل كل شيء إلى سلة المهملات. {a}
+Impossible de tout mettre à la corbeille. {a}
+सब कुछ ट्रैश में नहीं ले जा सके। {a}
+
+Copy Details
+复制详情
+Скопировать подробности
+نسخ التفاصيل
+Copier les détails
+विवरण कॉपी करें
+
+The last setup stopped
+上次安装已停止
+Последняя установка прервалась
+توقّف آخر إعداد
+La dernière installation s’est arrêtée
+पिछला सेटअप रुक गया
+
+Setup stopped at: {1}\n\n{2}
+安装停在这一步：{1}\n\n{2}
+Установка остановилась на шаге: {1}\n\n{2}
+توقّف الإعداد عند: {1}\n\n{2}
+L’installation s’est arrêtée à l’étape : {1}\n\n{2}
+सेटअप इस चरण पर रुका: {1}\n\n{2}
+
+{1}\n\nThe log says: {a}
+{1}\n\n日志内容：{a}
+{1}\n\nВ журнале: {a}
+{1}\n\nيقول السجل: {a}
+{1}\n\nLe journal indique : {a}
+{1}\n\nलॉग में लिखा है: {a}
+
+Setup ran to the end, but parts of the engine are missing: {a}
+安装已运行到最后，但引擎缺少以下部分：{a}
+Установка дошла до конца, но в движке не хватает частей: {a}
+اكتمل تشغيل الإعداد، لكن أجزاء من المحرّك مفقودة: {a}
+L’installation est allée jusqu’au bout, mais il manque des parties du moteur : {a}
+सेटअप अंत तक चला, पर इंजन के कुछ हिस्से नहीं हैं: {a}
+
+Your disk is full. Free some space, then try again.
+磁盘已满。请腾出一些空间，然后重试。
+Диск заполнен. Освободите место и повторите попытку.
+القرص ممتلئ. وفّر بعض المساحة ثم أعد المحاولة.
+Votre disque est plein. Libérez de l’espace, puis réessayez.
+आपकी डिस्क भर गई है। कुछ जगह खाली करें, फिर कोशिश करें।
+
+A download failed. Check your internet connection, then try again.
+下载失败。请检查网络连接，然后重试。
+Не удалось выполнить загрузку. Проверьте подключение к интернету и повторите попытку.
+فشل أحد التنزيلات. تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.
+Un téléchargement a échoué. Vérifiez votre connexion Internet, puis réessayez.
+एक डाउनलोड विफल हुआ। अपना इंटरनेट कनेक्शन जाँचें, फिर कोशिश करें।
+
+Apple's developer tools are waiting for their license. Open Terminal, run “sudo xcodebuild -license”, then try again.
+Apple 的开发者工具需要先接受许可协议。打开“终端”，运行 “sudo xcodebuild -license”，然后重试。
+Инструменты разработчика Apple ждут принятия лицензии. Откройте Терминал, выполните “sudo xcodebuild -license” и повторите попытку.
+أدوات المطوّرين من Apple تنتظر قبول الترخيص. افتح Terminal وشغّل “sudo xcodebuild -license” ثم أعد المحاولة.
+Les outils de développement d’Apple attendent l’acceptation de leur licence. Ouvrez Terminal, lancez “sudo xcodebuild -license”, puis réessayez.
+Apple के डेवलपर टूल लाइसेंस स्वीकार होने का इंतज़ार कर रहे हैं। Terminal खोलें, “sudo xcodebuild -license” चलाएँ, फिर कोशिश करें।
+
+The game folder is incomplete. These files are missing beside the .exe: {a}\n\nKeep the .exe in its original folder with all the other game files. If you moved it, put it back and choose it there. Otherwise extract or copy the whole game again.
+游戏文件夹不完整。.exe 旁边缺少这些文件：{a}\n\n请让 .exe 与其他所有游戏文件一起留在原来的文件夹中。如果你移动过它，请放回原处并在那里选择它。否则请重新解压或复制整个游戏。
+Папка игры неполная. Рядом с .exe не хватает файлов: {a}\n\nФайл .exe должен лежать в исходной папке вместе со всеми файлами игры. Если вы его переместили, верните его и выберите там. Иначе распакуйте или скопируйте всю игру заново.
+مجلد اللعبة غير مكتمل. هذه الملفات مفقودة بجانب ملف .exe: {a}\n\nأبقِ ملف .exe في مجلده الأصلي مع كل ملفات اللعبة الأخرى. إذا نقلته فأعده إلى مكانه واختره من هناك. وإلا فاستخرج اللعبة كاملة أو انسخها من جديد.
+Le dossier du jeu est incomplet. Ces fichiers manquent à côté du .exe : {a}\n\nLaissez le .exe dans son dossier d’origine avec tous les autres fichiers du jeu. Si vous l’avez déplacé, remettez-le en place et choisissez-le là. Sinon, extrayez ou copiez de nouveau tout le jeu.
+गेम फ़ोल्डर अधूरा है। .exe के साथ ये फ़ाइलें नहीं हैं: {a}\n\n.exe को उसके मूल फ़ोल्डर में बाकी सभी गेम फ़ाइलों के साथ रखें। अगर आपने उसे हटाया था, तो वापस रखें और वहीं से चुनें। नहीं तो पूरा गेम फिर से निकालें या कॉपी करें।

@@ -72,6 +72,7 @@ struct SetupPage: View {
                 Button(tr("See Releases")) { Links.open(Links.releases) }
             }
             entry("Setup guide","Requirements, game compatibility and troubleshooting.") {
+                Button(tr("Run Setup Again")) { store.openGuide() }.disabled(store.locked)
                 Button(tr("Open Guide")) { Links.open(Links.guide) }
             }
             entry("Help","Ask questions in the Silvex group on Telegram.") {
@@ -114,6 +115,12 @@ private struct EngineSteps: View {
                 store.packed ? "It is already inside Silvex. Takes \(need)" : "Downloads the source and builds it here. Takes \(need)") {
             Button(tr(store.packed ? "Install Engine" : "Download Engine")) { store.install(play:false) }.buttonStyle(GlassStyle(blue:true)).disabled(!ready)
         }.disabled(store.locked)
+        if let failure = store.setupFailure {
+            Row(title:"The last setup stopped",detail:failure.reason) {
+                Button(tr("Copy Details")) { store.copy(failure.log) }.glassButton()
+                Button(tr("Get Help")) { Links.open(Links.help) }.glassButton()
+            }.disabled(store.locked)
+        }
         Heading("Your game","externaldrive.fill")
             .onAppear { store.checkSteps() }
             .onReceive(clock) { _ in store.checkSteps() }

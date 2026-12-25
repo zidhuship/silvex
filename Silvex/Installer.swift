@@ -83,6 +83,8 @@ struct GameFile: Equatable {
             throw Problem("\u{201C}\(url.lastPathComponent)\u{201D} is not the game itself. It may be a launcher or an installer, or a version of the game that Silvex does not support. Choose the large .exe that is in the same folder as the .rpf files.")
         }
         let folder = url.deletingLastPathComponent()
+        let absent = missing(beside:url,imports:imports(handle,header:offset))
+        guard absent.isEmpty else { throw Problem(incomplete(absent.joined(separator:", "))) }
         let archive = folder.appendingPathComponent("appdata0.rpf")
         // A game with .rpf archives cannot start without this one.
         if (try? FileManager.default.contentsOfDirectory(atPath:folder.path))?.contains(where:{ $0.lowercased().hasSuffix(".rpf") }) == true {
@@ -98,6 +100,44 @@ struct GameFile: Equatable {
         }
         let attrs = try FileManager.default.attributesOfItem(atPath:url.path)
         return GameFile(url:url,size:size,modified:modified,inode:(attrs[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0)
+    }
+
+    static func incomplete(_ names: String) -> String {
+        "The game folder is incomplete. These files are missing beside the .exe: \(names)\n\nKeep the .exe in its original folder with all the other game files. If you moved it, put it back and choose it there. Otherwise extract or copy the whole game again."
+    }
+    /// The game's own libraries, which the engine cannot replace. Only those this program asks for count.
+    private static let own = ["XboxBvhBuilder.dll","libHttpClient.GDK.dll","Bink2Scarlett.dll"]
+    static func missing(beside program: URL, imports: Set<String>) -> [String] {
+        let wanted = own.filter { imports.contains($0.lowercased()) }
+        guard !wanted.isEmpty, let names = try? FileManager.default.contentsOfDirectory(atPath:program.deletingLastPathComponent().path) else { return [] }
+        let there = Set(names.map { $0.lowercased() })
+        return wanted.filter { !there.contains($0.lowercased()) }
+    }
+    /// The libraries a 64-bit Windows program loads, in lower case. Empty if its table cannot be read, which proves nothing.
+    static func imports(_ file: FileHandle, header: Int) -> Set<String> {
+        func read(_ at: Int, _ count: Int) -> [UInt8]? {
+            guard at >= 0, (try? file.seek(toOffset:UInt64(at))) != nil, let data = try? file.read(upToCount:count) else { return nil }
+            return Array(data)
+        }
+        func number(_ bytes: [UInt8], _ at: Int, _ size: Int = 4) -> Int { bytes[at..<at+size].reversed().reduce(0) { ($0 << 8) | Int($1) } }
+        guard let top = read(header,24), top.count == 24, let options = read(header+24,128), options.count == 128 else { return [] }
+        let count = number(top,6,2), start = header+24+number(top,20,2), table = number(options,120)
+        guard (1...96).contains(count), table > 0, let sections = read(start,count*40), sections.count == count*40 else { return [] }
+        func place(_ address: Int) -> Int? {
+            for i in 0..<count {
+                let base = number(sections,i*40+12), size = number(sections,i*40+16)
+                if address >= base, address < base+size { return address-base+number(sections,i*40+20) }
+            }
+            return nil
+        }
+        guard let first = place(table), let entries = read(first,256*20) else { return [] }
+        var result = Set<String>()
+        for i in 0..<entries.count/20 {
+            let name = number(entries,i*20+12)
+            guard name > 0 else { break }
+            if let at = place(name), let text = read(at,128) { result.insert(String(decoding:text.prefix { $0 != 0 },as:UTF8.self).lowercased()) }
+        }
+        return result
     }
 }
 
@@ -154,12 +194,17 @@ struct PackedEngine: Equatable {
         self.version = String(version)
         macOS = OperatingSystemVersion(majorVersion:numbers[0],minorVersion:numbers[1],patchVersion:0)
     }
-    /// Nil when this copy of Silvex has no engine, this macOS is too old for it, or an engine was built on this Mac.
-    static func usable(bundle: URL = Job.resources, root: URL = Installer.root) -> PackedEngine? {
-        let fm = FileManager.default
+    /// Nil when this copy of Silvex has no engine, or this macOS is too old for it.
+    static func fitting(bundle: URL = Job.resources) -> PackedEngine? {
         guard let text = try? String(contentsOf:bundle.appendingPathComponent("Engine.txt"),encoding:.utf8),
               let engine = PackedEngine(text), ProcessInfo.processInfo.isOperatingSystemAtLeast(engine.macOS),
-              fm.fileExists(atPath:bundle.appendingPathComponent("Engine.tar.xz").path),
+              FileManager.default.fileExists(atPath:bundle.appendingPathComponent("Engine.tar.xz").path) else { return nil }
+        return engine
+    }
+    /// Nil as well when an engine was built on this Mac.
+    static func usable(bundle: URL = Job.resources, root: URL = Installer.root) -> PackedEngine? {
+        let fm = FileManager.default
+        guard let engine = fitting(bundle:bundle),
               !fm.fileExists(atPath:root.path) || fm.fileExists(atPath:root.appendingPathComponent(".silvex-prebuilt").path)
         else { return nil }
         return engine
@@ -169,9 +214,24 @@ struct PackedEngine: Equatable {
 enum Installer {
     /// The engine Silvex built or unpacked before 1.1. It stays as it is when the new one is installed.
     static let previous = Library.directory.appendingPathComponent("Engines/WinMac-1.2",isDirectory:true)
-    /// A copy of Silvex without a packed engine builds the earlier one from source.
-    static let root = FileManager.default.fileExists(atPath:Job.resources.appendingPathComponent("Engine.txt").path)
-        ? Library.directory.appendingPathComponent("Engines/WinMac-1.3",isDirectory:true) : previous
+    /// Where the setup script of this Mac puts the engine: engine.zsh unpacks the included one, and install.zsh
+    /// builds the earlier one from source where macOS is too old for that. Both name the same folders as here.
+    static let root = folder()
+    static func folder(bundle: URL = Job.resources, base: URL = Library.directory) -> URL {
+        let new = base.appendingPathComponent("Engines/WinMac-1.3",isDirectory:true), fm = FileManager.default
+        guard PackedEngine.fitting(bundle:bundle) != nil,
+              [".silvex-prebuilt",".silvex-ready"].contains(where:{ fm.fileExists(atPath:new.appendingPathComponent($0).path) }) || !fm.fileExists(atPath:new.path)
+        else { return base.appendingPathComponent("Engines/WinMac-1.2",isDirectory:true) }
+        return new
+    }
+    /// What a finished setup leaves in the engine folder and this one does not have.
+    static func unfinished(at folder: URL) -> [String] {
+        let fm = FileManager.default
+        var left = [".silvex-ready",".silvex-metal-ir",".silvex-timing",".silvex-audio",".silvex-smooth","target/metal/x86_64-unix/winmac_metal.so"]
+            .filter { !fm.fileExists(atPath:folder.appendingPathComponent($0).path) }
+        if !hasSteadyUpdate(at:folder) { left.append(".silvex-steady") }
+        return left
+    }
     /// Apple's files can come from the earlier engine, so an update asks for no download.
     static var inherits: Bool {
         root != previous && FileManager.default.fileExists(atPath:previous.appendingPathComponent("target/wine-cx/lib/external/D3DMetal.framework").path)
@@ -322,9 +382,10 @@ extension Store {
             }
             verified = false
             status = ""
+            setupFailure = nil
             DispatchQueue.global(qos:.userInitiated).async {
                 let result = Result {
-                    try Session.run(job,output:{ line in
+                    try Session.run(job,setup:true,output:{ line in
                         if line.hasPrefix("SX_ACTION "), let item = Requirement(rawValue:String(line.dropFirst(10))) {
                             DispatchQueue.main.async { self.requirement = item }
                         } else if let percent = Installer.percent(line) {
@@ -333,9 +394,11 @@ extension Store {
                             monitor.record(stage)
                         }
                     }) { _ in }
-                    guard Installer.ready, Installer.hasMetalUpdate(at:Installer.root),
-                          FileManager.default.fileExists(atPath:Installer.root.appendingPathComponent(".silvex-timing").path),
-                          Installer.hasAudioUpdate(at:Installer.root), Installer.hasSmoothUpdate(at:Installer.root), Installer.hasSteadyUpdate(at:Installer.root) else { throw Problem("Engine setup did not finish. Retry from Setup.") }
+                    let left = Installer.unfinished(at:Installer.root)
+                    guard left.isEmpty else {
+                        let names = left.map { ($0 as NSString).lastPathComponent.replacingOccurrences(of:"winmac_",with:"") }.joined(separator:", ")
+                        throw Problem("Setup ran to the end, but parts of the engine are missing: \(names)")
+                    }
                 }
                 monitor.stop()
                 DispatchQueue.main.async {
@@ -347,11 +410,16 @@ extension Store {
                     switch result {
                     case .failure(let error):
                         self.status = "Setup paused"
+                        let step = self.setupProgress.title
+                        let reason = "Setup stopped at: \(step)\n\n\(error.localizedDescription)"
+                        let log = Report.text(reason,lines:(error as? Problem)?.lines ?? [])
+                        self.setupFailure = Failure(reason:error.localizedDescription,log:log)
                         self.checkSteps()
                         if self.requirement == nil {
                             if self.toolkit != nil { self.requirement = .toolkit }
-                            self.problem = error.localizedDescription
                         }
+                        self.problemLog = log
+                        self.problem = reason
                     case .success:
                         self.useEngine(Installer.root)
                         self.verified = true

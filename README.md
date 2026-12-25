@@ -170,6 +170,9 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 
 Still stuck? [Report a problem](https://github.com/zidhuship/silvex/issues) with your Mac, macOS version, preset and scene. Do not attach game files or saves.
 
+> [!NOTE]
+> Issues and pull requests are disabled on this repository for security reasons.
+
 ## Set up with an AI assistant
 
 A coding assistant with access to Terminal can do the manual setup with you. Paste this:

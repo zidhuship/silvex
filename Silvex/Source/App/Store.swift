@@ -123,16 +123,19 @@ enum Session {
                 if lines.count > 200 { lines.removeFirst(100) }
             }
         }
-        while true {
+        // A pool per read. This thread has none of its own for as long as the game runs, so what each read and each
+        // search of a line leaves behind stayed until the game ended, on a Mac that needs its memory for the game.
+        while autoreleasepool(invoking:{
             let data = pipe.fileHandleForReading.availableData
-            if data.isEmpty { break }
+            if data.isEmpty { return false }
             line.append(data)
             while let n = line.firstIndex(of:10) {
                 consume(line[..<n])
                 line = line[line.index(after:n)...]
             }
             if line.count > 8192 { line.removeAll() }
-        }
+            return true
+        }) { }
         if !line.isEmpty { consume(line) }
         task.waitUntilExit()
         if task.terminationStatus != 0 {

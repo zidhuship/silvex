@@ -77,6 +77,8 @@ static NTSTATUS make_layer(void *p)
 // nearest texel centre for each drawable pixel (composite.rs's rule), plus
 // an optional live FPS HUD pill (disable with SVX_METAL_FPS_OVERLAY=0).
 static id<MTLRenderPipelineState> present_pipeline, present_linear_pipeline, overlay_pipeline, fps_hud_pipeline, panel_pipeline;
+static id<MTLLibrary> present_library;
+static int present_hdr;
 // The counter's rows: 0 the frame rate and time,
 // 1 the Mac's CPU, the program's memory, and thermal pressure (HEAT 0-4, adapted from earlier GPL-3.0-or-later
 // projects, see NOTICE), 2 and 3 the pipeline queue while pipelines are being made, with a bar under
@@ -448,11 +450,43 @@ static int fps_overlay_enabled(void)
     if (fps_overlay_on < 0) fps_overlay_on = fps_overlay_env();
     return fps_overlay_on;
 }
+static _Atomic int sx_gpu_wanted;  // silvex-hud.h
+static _Atomic int silvex_live_hud; // silvex-live.h
 static int silvex_hud_label(void); // silvex-hud.h
+static int silvex_hud_on(void);    // silvex-hud.h
+static int silvex_hud_opacity_env(void); // silvex-hud.h
+static int silvex_hud_opacity_now(void); // silvex-hud.h
 static int silvex_hud;             // Silvex's program is the one in fps_hud_pipeline
-// Whether anything is drawn over the picture: the figures or the name. Silvex's program has a rectangle for each.
-static int fps_hud_wanted(void) { return fps_overlay_enabled() || silvex_hud_label(); }
-static NSUInteger fps_hud_corners(void) { return silvex_hud ? 12 : 6; }
+static int fps_hud_was_hidden = -1;
+// Whether anything is drawn over the picture: the figures or the name. Hidden (opacity 0) turns off drawing and polling.
+static int fps_hud_wanted(void)
+{
+    if (fps_hud_was_hidden < 0) fps_hud_was_hidden = silvex_hud_opacity_env() == 0;
+    if (silvex_hud_opacity_now() <= 0) {
+        fps_hud_was_hidden = 1;
+        atomic_store_explicit(&sx_gpu_wanted, 0, memory_order_relaxed);
+        return 0;
+    }
+    // Unhidden live via SILVEX_LIVE after starting hidden (or hiding live) turns Silvex's counter back on once.
+    if (fps_hud_was_hidden && atomic_load_explicit(&silvex_live_hud, memory_order_relaxed) > 0) {
+        fps_hud_was_hidden = 0;
+        fps_overlay_on = 1;
+    }
+    return fps_overlay_enabled() || silvex_hud_label();
+}
+// Strictly draw only the active box(es), and skip the draw call entirely when neither is shown.
+static int fps_hud_draw_range(const struct fps_hud_uniform *hud, NSUInteger *start)
+{
+    *start = 0;
+    if (!silvex_hud) return hud->rect[2] > 0 && hud->rect[3] > 0 ? 6 : 0;
+    if (hud->opacity <= 0.0f) return 0;
+    int figs = hud->rect[2] > 0 && hud->rect[3] > 0;
+    int mark = hud->mark_size[0] > 0 && hud->mark_size[1] > 0;
+    if (figs && mark) return 12;
+    if (figs) return 6;
+    if (mark) { *start = 6; return 6; }
+    return 0;
+}
 
 static uint8_t hud_char_code(char ch)
 {
@@ -562,6 +596,13 @@ static void fill_fps_hud(struct fps_hud_uniform *hud, int fg_armed)
     static int have_cpu = 0;
     static u64 prev_active = 0, prev_total = 0;
 
+    if (!fps_overlay_enabled()) {
+        atomic_store_explicit(&sx_gpu_wanted, 0, memory_order_relaxed);
+        if (silvex_hud) silvex_fill_hud(hud, -1.0, -1.0, -1.0);
+        else memset(hud, 0, sizeof(*hud));
+        return;
+    }
+
     u64 now = now_ns();
     ts[head] = now;
     head = (head + 1) & 63;
@@ -589,8 +630,7 @@ static void fill_fps_hud(struct fps_hud_uniform *hud, int fg_armed)
         }
     }
 
-    // The Mac's CPU (all cores, from the host's tick counts) and the program's memory (its physical footprint, the
-    // figure Activity Monitor shows, Metal's buffers and textures in it), twice a second: two kernel calls.
+    // The Mac's CPU (all cores, from the host's tick counts) and, for WinMac's counter, memory and thermal pressure.
     if (last_sys_update == 0 || now - last_sys_update >= 500000000ull) {
         last_sys_update = now;
         host_cpu_load_info_data_t cpu;
@@ -610,18 +650,22 @@ static void fill_fps_hud(struct fps_hud_uniform *hud, int fg_armed)
             prev_total = total;
             have_cpu = 1;
         }
-        task_vm_info_data_t vm;
-        mach_msg_type_number_t vcnt = TASK_VM_INFO_COUNT;
-        if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&vm, &vcnt) == KERN_SUCCESS) {
-            u64 bytes = vm.phys_footprint ? (u64)vm.phys_footprint : (u64)vm.resident_size;
-            disp_ram_gb = (double)bytes / 1073741824.0;
+        if (!silvex_hud) {
+            task_vm_info_data_t vm;
+            mach_msg_type_number_t vcnt = TASK_VM_INFO_COUNT;
+            if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&vm, &vcnt) == KERN_SUCCESS) {
+                u64 bytes = vm.phys_footprint ? (u64)vm.phys_footprint : (u64)vm.resident_size;
+                disp_ram_gb = (double)bytes / 1073741824.0;
+            }
+            int thermal = hud_read_thermal_level();
+            if (thermal >= 0 && thermal != disp_thermal) {
+                fprintf(stderr, "silvex_metal: thermal pressure level %d (%s)\n", thermal, hud_thermal_name(thermal));
+            }
+            disp_thermal = thermal;
         }
-        int thermal = hud_read_thermal_level();
-        if (thermal >= 0 && thermal != disp_thermal) {
-            fprintf(stderr, "silvex_metal: thermal pressure level %d (%s)\n", thermal, hud_thermal_name(thermal));
-        }
-        disp_thermal = thermal;
     }
+
+    if (silvex_hud) { silvex_fill_hud(hud, disp_fps, disp_shown, disp_cpu); return; }
 
     // Rows are text with '\x01' switching dim (labels, units) on and off and '\x02' frame generation's chip.
     char row0[64], row1[48], row2[48], row3[48];
@@ -777,6 +821,30 @@ static id<MTLRenderPipelineState> hdr_pick_present(int pq)
     return present_pipeline;
 }
 
+static id<MTLRenderPipelineState> ensure_fps_hud_pipeline(void)
+{
+    if (fps_hud_pipeline) return fps_hud_pipeline;
+    if (!present_library || !device) return nil;
+    NSError *e = nil;
+    MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
+    d.colorAttachments[0].pixelFormat = hdr_present_format();
+    d.colorAttachments[0].blendingEnabled = YES;
+    d.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+    d.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+    d.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorZero;
+    d.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
+    id<MTLRenderPipelineState> own = silvex_hud_on() ? silvex_hud_pipeline(d, present_hdr != 0) : nil;
+    if (own) {
+        fps_hud_pipeline = own;
+        silvex_hud = 1;
+        return fps_hud_pipeline;
+    }
+    d.vertexFunction = [present_library newFunctionWithName:@"fps_hud_vertex"];
+    d.fragmentFunction = [present_library newFunctionWithName:@"fps_hud_fragment"];
+    fps_hud_pipeline = [device newRenderPipelineStateWithDescriptor:d error:&e];
+    return fps_hud_pipeline;
+}
+
 // `pq`: the picture is the title's HDR10 plane (present_args.pq); nothing changes for SDR output.
 static id<MTLRenderPipelineState> make_present_pipeline(int pq)
 {
@@ -849,12 +917,10 @@ static id<MTLRenderPipelineState> make_present_pipeline(int pq)
     d.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorZero;
     d.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
     overlay_pipeline = [device newRenderPipelineStateWithDescriptor:d error:&e];
-    // Live FPS HUD overlay (drawn on top of game & UI overlay).
-    d.vertexFunction = [library newFunctionWithName:@"fps_hud_vertex"];
-    d.fragmentFunction = [library newFunctionWithName:@"fps_hud_fragment"];
-    fps_hud_pipeline = [device newRenderPipelineStateWithDescriptor:d error:&e];
-    id<MTLRenderPipelineState> own = silvex_hud_on() ? silvex_hud_pipeline(d, hdr != 0) : nil;
-    if (own) { fps_hud_pipeline = own; silvex_hud = 1; }
+    // Live FPS HUD overlay (built only when needed, lazily on unhide if started hidden).
+    present_library = library;
+    present_hdr = hdr;
+    if (fps_hud_wanted()) ensure_fps_hud_pipeline();
     d.vertexFunction = [library newFunctionWithName:@"fps_hud_vertex"];
     // The layer's own panels (entry 18): the counter's rectangle, a texture's texels in it.
     d.fragmentFunction = [library newFunctionWithName:@"panel_fragment"];

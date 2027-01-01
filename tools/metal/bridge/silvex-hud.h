@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Silvex's counter, one box of two lines in the system font: "Silvex FPS - 40", then "CPU - 14% GPU - 24%". SILVEX_HUD=0 keeps WinMac's own.
+// Silvex's counter, one box of two lines in the system font: "Silvex FPS - 40" (or "Silvex FG - 40" with frame generation),
+// then "CPU - 14%  GPU - 24%". SILVEX_HUD=0 keeps WinMac's own.
 // The glyphs are drawn once with AppKit and compiled into the program as 4-bit coverage, so the counter needs no
 // texture, and a made frame can repeat it with nothing but the uniform. Lengths are half-points: the pixels of a
 // Retina display. In a row's text a set top bit is a quiet label, and '_' is a gap as wide as a digit.
@@ -12,7 +13,8 @@ enum { SX_BIG = 46, SX_SMALL = 30, SX_PAD = 24, SX_ROW0 = 56, SX_ROW1 = 40 };
 static float sx_advance[2][sizeof(SX_SET)];
 
 // SILVEX_HUD_LABEL=1: the name in the left corner while another counter, or none, is chosen. Silvex's own has it in its first line. The right
-// corner stays free. SILVEX_HUD_OPACITY=1 to 100, or `hud=` in SILVEX_LIVE during play: how strongly both are drawn.
+// corner stays free. SILVEX_HUD_OPACITY=0 to 100, or `hud=` in SILVEX_LIVE during play: 0 hides completely, 1..100 sets strength.
+static _Atomic int sx_gpu_wanted;
 static int silvex_hud_label(void)
 {
     static int on = -1;
@@ -24,6 +26,26 @@ static int silvex_hud_on(void)
     static int on = -1;
     if (on < 0) { const char *e = getenv("SILVEX_HUD"); on = !e || strcmp(e, "0") != 0; }
     return on;
+}
+static int silvex_hud_opacity_env(void)
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("SILVEX_HUD_OPACITY");
+        if (e && e[0] >= '0' && e[0] <= '9') {
+            int n = atoi(e);
+            v = n <= 100 ? n : 100;
+        } else {
+            v = 100;
+        }
+    }
+    return v;
+}
+static int silvex_hud_opacity_now(void)
+{
+    silvex_live_watch();
+    int live = atomic_load_explicit(&silvex_live_hud, memory_order_relaxed);
+    return live >= 0 ? live : silvex_hud_opacity_env();
 }
 
 static NSString *const SX_SOURCE = @
@@ -47,6 +69,7 @@ static NSString *const SX_SOURCE = @
     "    return float((kInk[at >> 3] >> ((at & 7) * 4)) & 15) / 15;\n"
     "}\n"
     "fragment float4 sx_fragment(V v [[stage_in]], constant Hud &h [[buffer(0)]]) {\n"
+    "    if (h.opacity <= 0) discard_fragment();\n"
     "    float2 size2 = v.name ? h.mark_size : h.rect.zw, p = v.uv, mid = size2 * 0.5, q = abs(p - mid) - (mid - 26);\n"
     "    float d = length(max(q, 0)) + min(max(q.x, q.y), 0.0f) - 26;\n"
     "    float inside = clamp(0.5 - d, 0.0f, 1.0f);\n"
@@ -138,22 +161,30 @@ static id<MTLRenderPipelineState> silvex_hud_pipeline(MTLRenderPipelineDescripto
 static _Atomic int sx_gpu = -1;
 static void sx_watch_gpu(void)
 {
-    static dispatch_source_t timer;
-    if (timer) return;
-    timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
-    dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, NSEC_PER_SEC / 2, NSEC_PER_SEC / 10);
-    dispatch_source_set_event_handler(timer, ^{
-        static double mean = -1;
-        io_service_t service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOAccelerator"));
-        if (!service) return;
-        NSDictionary *facts = CFBridgingRelease(IORegistryEntryCreateCFProperty(service, CFSTR("PerformanceStatistics"), NULL, 0));
-        IOObjectRelease(service);
-        NSNumber *use = [facts isKindOfClass:NSDictionary.class] ? facts[@"Device Utilization %"] : nil;
-        if (![use isKindOfClass:NSNumber.class]) return;
-        mean = mean < 0 ? use.doubleValue : mean * 0.6 + use.doubleValue * 0.4;
-        atomic_store(&sx_gpu, (int)lround(MIN(100, MAX(0, mean))));
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        static dispatch_source_t timer;
+        timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+        dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, NSEC_PER_SEC / 2, NSEC_PER_SEC / 10);
+        dispatch_source_set_event_handler(timer, ^{
+            if (!atomic_load_explicit(&sx_gpu_wanted, memory_order_relaxed)) return;
+            static double mean = -1;
+            static io_service_t service = IO_OBJECT_NULL;
+            if (!service) service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOAccelerator"));
+            if (!service) return;
+            NSDictionary *facts = CFBridgingRelease(IORegistryEntryCreateCFProperty(service, CFSTR("PerformanceStatistics"), NULL, 0));
+            if (![facts isKindOfClass:NSDictionary.class]) {
+                IOObjectRelease(service);
+                service = IO_OBJECT_NULL;
+                return;
+            }
+            NSNumber *use = facts[@"Device Utilization %"];
+            if (![use isKindOfClass:NSNumber.class]) return;
+            mean = mean < 0 ? use.doubleValue : mean * 0.6 + use.doubleValue * 0.4;
+            atomic_store(&sx_gpu, (int)lround(MIN(100, MAX(0, mean))));
+        });
+        dispatch_resume(timer);
     });
-    dispatch_resume(timer);
 }
 
 // Adds `text` to a row; returns its width.
@@ -182,22 +213,27 @@ static void silvex_fill_hud(struct fps_hud_uniform *hud, double real, double sho
     hud->rect[0] = hud->rect[1] = 24;
     hud->inv_target[2] = 2;
     hud->inv_target[3] = scale;
-    silvex_live_watch();
-    static float started;
-    if (!started) { const char *e = getenv("SILVEX_HUD_OPACITY"); int v = e ? atoi(e) : 0; started = v >= 1 && v <= 100 ? (float)v / 100 : 1; }
-    int live = atomic_load(&silvex_live_hud);
-    hud->opacity = live ? (float)live / 100 : started;
+    int opacity = silvex_hud_opacity_now();
+    if (opacity <= 0) {
+        atomic_store_explicit(&sx_gpu_wanted, 0, memory_order_relaxed);
+        return; // hidden completely: both rectangles stay empty and GPU polling pauses
+    }
+    hud->opacity = (float)opacity / 100.0f;
     if (silvex_hud_label() && !fps_overlay_enabled()) {
         float w = sx_put_in(hud->mark, 0, &hud->mark0, "Silvex Launcher", 0);
         hud->mark_size[0] = ceilf(w) + 2 * SX_PAD;
         hud->mark_size[1] = 32 + SX_ROW0;
         hud->mark_scale = scale * SX_MARK;
     }
-    if (!fps_overlay_enabled()) return; // the figures' rectangle stays empty
+    if (!fps_overlay_enabled()) {
+        atomic_store_explicit(&sx_gpu_wanted, 0, memory_order_relaxed);
+        return; // the figures' rectangle stays empty
+    }
+    atomic_store_explicit(&sx_gpu_wanted, 1, memory_order_relaxed);
     sx_watch_gpu();
     int made = shown >= 0;
     double rate = made ? shown : real;
-    float w0 = sx_put(hud, 0, &hud->count0, "Silvex FPS - ", 1);
+    float w0 = sx_put(hud, 0, &hud->count0, made ? "Silvex FG - " : "Silvex FPS - ", 1);
     if (rate >= 0) snprintf(text, sizeof text, "%d", (int)lround(MIN(rate, 999))); else snprintf(text, sizeof text, "--");
     w0 += sx_put(hud, 0, &hud->count0, text, 0);
     float w1 = 0;

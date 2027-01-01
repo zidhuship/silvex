@@ -2568,6 +2568,7 @@ static NTSTATUS present_frame(void *p)
         if (picture) atomic_store_explicit(&picture_size, (u64)picture.width << 32 | picture.height, memory_order_relaxed);
         id<MTLRenderPipelineState> pipeline = a->texture ? make_present_pipeline(a->pq) : nil;
         if (!pipeline && (fps_hud_wanted() || panels_shown)) make_present_pipeline(0);
+        if (fps_hud_wanted()) ensure_fps_hud_pipeline();
         id<MTLTexture> target = nil;
         MTLViewport viewport = {0};
         MTLRenderPassDescriptor *pass = drawable
@@ -3008,12 +3009,20 @@ static NTSTATUS present_frame(void *p)
         if (fps_hud_wanted() && fps_hud_pipeline) {
             struct fps_hud_uniform hud;
             fill_fps_hud(&hud, mfx_fg_enabled && mfx_fg_ok);
-            fit_fps_hud(&hud, target.width, target.height, viewport.width, viewport.height);
-            fg_hud_last = hud; fg_hud_saved = 1;
-            [encoder setRenderPipelineState:fps_hud_pipeline];
-            [encoder setVertexBytes:&hud length:sizeof(hud) atIndex:0];
-            [encoder setFragmentBytes:&hud length:sizeof(hud) atIndex:0];
-            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:fps_hud_corners()];
+            NSUInteger hud_start = 0;
+            int hud_count = fps_hud_draw_range(&hud, &hud_start);
+            if (hud_count > 0) {
+                fit_fps_hud(&hud, target.width, target.height, viewport.width, viewport.height);
+                fg_hud_last = hud; fg_hud_saved = 1;
+                [encoder setRenderPipelineState:fps_hud_pipeline];
+                [encoder setVertexBytes:&hud length:sizeof(hud) atIndex:0];
+                [encoder setFragmentBytes:&hud length:sizeof(hud) atIndex:0];
+                [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:hud_start vertexCount:(NSUInteger)hud_count];
+            } else {
+                fg_hud_saved = 0;
+            }
+        } else {
+            fg_hud_saved = 0;
         }
         draw_panels(encoder, viewport);
         [encoder updateFence:fence afterStages:MTLRenderStageFragment];

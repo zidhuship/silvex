@@ -4,13 +4,13 @@
 // `filter=edge` or `linear`: a cheaper last step to the screen than the one the title was started with (present-edge.h).
 // `up=metalfx`, `fsr3`, `fsr1`, `bicubic` or `bilinear`, and `cas=0` or `1`: how the real frame is made full-size (silvex-upscale.h).
 // `detail=0` or `1`: the step after MetalFX (silvex-detail.h).
-// `hud=1` to `100`: how strongly the name and the figures are drawn, in percent (silvex-hud.h).
+// `hud=0` to `100`: 0 hides the name and figures completely; 1 to 100 sets opacity in percent (silvex-hud.h).
 // `note=text`: a few words for Silvex's counter. Read once a second, away from the frame; no file or no line: none.
 #pragma once
 static _Atomic int silvex_live_made;            // 0: as many as fit
 static _Atomic int present_filter_live;         // also in present-edge.h
 static _Atomic int silvex_live_up, silvex_live_cas, silvex_live_detail; // for silvex-upscale.h: one more than the choice, 0: as started
-static _Atomic int silvex_live_hud;             // percent, 0: as started
+static _Atomic int silvex_live_hud = -1;        // -1: as started, 0: hidden, 1..100: percent
 static _Atomic int silvex_live_noted;           // the note's place in silvex_live_notes, 0: none
 static char silvex_live_notes[3][24];           // written in turn, so a reader never sees half of one
 
@@ -25,7 +25,7 @@ static int up_named(const char *s)
 static void silvex_live_parse(const char *text)
 {
     static int turn;
-    int made = 0, filter = 0, up = 0, cas = 0, detail = 0, hud = 0;
+    int made = 0, filter = 0, up = 0, cas = 0, detail = 0, hud = -1;
     char note[24] = "";
     for (const char *line = text; line && *line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
         if (!strncmp(line, "made=", 5)) made = atoi(line + 5);
@@ -33,12 +33,15 @@ static void silvex_live_parse(const char *text)
         if (!strncmp(line, "up=", 3)) up = up_named(line + 3) + 1;
         if (!strncmp(line, "cas=", 4)) cas = line[4] == '1' ? 2 : line[4] == '0' ? 1 : 0;
         if (!strncmp(line, "detail=", 7)) detail = line[7] == '1' ? 2 : line[7] == '0' ? 1 : 0;
-        if (!strncmp(line, "hud=", 4)) hud = atoi(line + 4);
+        if (!strncmp(line, "hud=", 4) && line[4] >= '0' && line[4] <= '9') {
+            int v = atoi(line + 4);
+            hud = v <= 100 ? v : -1;
+        }
         if (!strncmp(line, "note=", 5)) snprintf(note, sizeof note, "%.*s", (int)strcspn(line + 5, "\r\n"), line + 5);
     }
     atomic_store(&silvex_live_made, made >= 2 && made <= 10 ? made : 0);
     atomic_store(&silvex_live_up, up); atomic_store(&silvex_live_cas, cas); atomic_store(&silvex_live_detail, detail);
-    atomic_store(&silvex_live_hud, hud >= 1 && hud <= 100 ? hud : 0);
+    atomic_store(&silvex_live_hud, hud);
     if (atomic_exchange(&present_filter_live, filter) != filter)
         fprintf(stderr, "silvex_metal: SILVEX_LIVE: %s\n", filter == 3 ? "edge scaling" : filter == 1 ? "linear scaling" : "scaling as started");
     int at = atomic_load(&silvex_live_noted);

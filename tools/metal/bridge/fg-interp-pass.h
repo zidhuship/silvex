@@ -108,11 +108,15 @@ static void fg_encode_interp_pass(
     }
     // The frame-rate overlay as the last real frame had it (its samples are the real frames').
     if (fps_hud_wanted() && fps_hud_pipeline && fg_hud_saved) {
-        fit_fps_hud(&fg_hud_last, itarget.width, itarget.height, iviewport.width, iviewport.height);
-        [ienc setRenderPipelineState:fps_hud_pipeline];
-        [ienc setVertexBytes:&fg_hud_last length:sizeof(fg_hud_last) atIndex:0];
-        [ienc setFragmentBytes:&fg_hud_last length:sizeof(fg_hud_last) atIndex:0];
-        [ienc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:fps_hud_corners()];
+        NSUInteger hud_start = 0;
+        int hud_count = fps_hud_draw_range(&fg_hud_last, &hud_start);
+        if (hud_count > 0) {
+            fit_fps_hud(&fg_hud_last, itarget.width, itarget.height, iviewport.width, iviewport.height);
+            [ienc setRenderPipelineState:fps_hud_pipeline];
+            [ienc setVertexBytes:&fg_hud_last length:sizeof(fg_hud_last) atIndex:0];
+            [ienc setFragmentBytes:&fg_hud_last length:sizeof(fg_hud_last) atIndex:0];
+            [ienc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:hud_start vertexCount:(NSUInteger)hud_count];
+        }
     }
     draw_panels(ienc, iviewport);
     [ienc updateFence:fence afterStages:MTLRenderStageFragment];

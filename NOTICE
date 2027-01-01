@@ -5,6 +5,8 @@ Portions copyright (C) 2026 Raj Aryan (@rajaryan2204)
 Portions copyright (C) 2026 Texasforever48 (@Texasforever48), pull requests 10, 12, 13 and 16
 Portions copyright (C) 2026 SCP2609 (@SCP2609), engine settings from pull request 14
 Portions copyright (C) 2026 Matheus Lopes (@inolopesm), pull requests 17, 18 and 19
+Engine manifest v0 contract and Bottles architecture adapted from Highball
+https://github.com/gauthierpiarrette/highball (GPL-3.0)
 Portions copyright (C) 2026 WinMac contributors
 https://github.com/Dhwaj1108/WinMac-16GB (commit c5e5aa9)
 https://github.com/sahib453/WinMac (reverb code in Scripts/Patches/smooth.patch, commit f3376aa)

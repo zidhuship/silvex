@@ -8,10 +8,11 @@ import UniformTypeIdentifiers
 enum GraphicsTopic: String, CaseIterable { case overview = "Overview", picture = "Picture", light = "Light and world", motion = "Motion", more = "While you play" }
 
 enum Page: String, CaseIterable {
-    case play = "Play", activity = "Activity", graphics = "Graphics", controls = "Controls", mods = "Mods", saves = "Saves", shaders = "Shaders", setup = "Setup"
+    case play = "Play", bottles = "Bottles", activity = "Activity", graphics = "Graphics", controls = "Controls", mods = "Mods", saves = "Saves", shaders = "Shaders", setup = "Setup"
     var icon: String {
         switch self {
         case .play: return "play.fill"
+        case .bottles: return "shippingbox.fill"
         case .activity: return "chart.bar.fill"
         case .graphics: return "display"
         case .controls: return "gamecontroller.fill"
@@ -734,7 +735,9 @@ enum Session {
         if needsMetalUpdate { return "Update the engine to fix shader loading" }
         return game?.linked == true ? "Linked launcher" : "Ready to play"
     }
+    let bottles: BottlesModel
     init(preview: Bool = false) {
+        bottles = BottlesModel(preview: preview)
         Language.current = language
         if preview {
             isPreview = true

@@ -62,10 +62,11 @@ KEYS
 # most_scale <output> <water> prints the most percent that fits.
 most_scale() {
   case "$1" in
-    1920x1080) if (( $2 == 2 )); then print 62; else print 66; fi ;;
+    1920x1080|1728x1080) if (( $2 == 2 )); then print 62; else print 66; fi ;;
     1664x936) if (( $2 == 2 )); then print 71; else print 76; fi ;;
-    # The large profile sets more aside: up to 2560 x 1440 rendered.
-    2560x1440) print 100 ;;
+    # The large profile sets more aside: up to 2560 x 1440 (or 2560 x 1080 ultrawide) rendered.
+    2560x1440|2560x1080) print 100 ;;
+    3440x1440) print 75 ;;
     3840x2160) print 66 ;;
     *) if (( $2 == 2 )); then print 92; else print 100; fi ;;
   esac
@@ -197,11 +198,11 @@ preset_next() {
   local output=1920x1080
   (( hd )) || output=1280x720
   case "${SILVEX_OUTPUT:-$output}" in
-    1280x720|1664x936|1920x1080|2560x1440|3840x2160) output="${SILVEX_OUTPUT:-$output}" ;;
+    1280x720|1664x936|1728x1080|1920x1080|2560x1080|2560x1440|3440x1440|3840x2160) output="${SILVEX_OUTPUT:-$output}" ;;
     *) fail 'Unsupported display size.' ;;
   esac
   local series_x=0
-  [[ "$output" != 2560x1440 && "$output" != 3840x2160 ]] || series_x=1
+  [[ "$output" != 2560x1080 && "$output" != 2560x1440 && "$output" != 3440x1440 && "$output" != 3840x2160 ]] || series_x=1
   if [[ -n "${SILVEX_SCALE:-}" ]]; then
     [[ "$SILVEX_SCALE" == 3[3-9] || "$SILVEX_SCALE" == [4-9][0-9] || "$SILVEX_SCALE" == 100 ]] || fail 'Invalid render scale.'
     scale=$SILVEX_SCALE
@@ -244,9 +245,13 @@ preset_next() {
   [[ -f "$engine/.silvex-prebuilt" && "$(<"$engine/.silvex-prebuilt")" == 1.3-1 ]] ||
     export SVX_TEXTURE_BACK="${SVX_TEXTURE_BACK:-256x256f41,256x256f16,64x64f16,128x128f36,256x256f61,64x64f50,2048x128f62,4096x64f62,4096x64f57}"
   # How the frame between two rendered ones is made. 3x and 4x always follow the game's own motion.
-  # flow checks every motion against both frames, fast does it on a smaller picture, motion moves the
-  # last frame along and leaves hard spots to MetalFX, metalfx is Apple's own. Before M5 all four are metalfx.
-  local method=${SILVEX_FG_METHOD:-flow}
+  # flow checks every motion against both frames, fast does it on a smaller picture (0.3-0.36 ms less GPU/frame on M5),
+  # motion moves the last frame along and leaves hard spots to MetalFX, metalfx is Apple's own. Before M5 all four are metalfx.
+  local default_method=flow
+  if [[ "$choice" == 7 || "$choice" == 10 ]] && (( $(/usr/sbin/sysctl -n hw.memsize 2>/dev/null || print 0) <= 17179869184 )); then
+    default_method=fast
+  fi
+  local method=${SILVEX_FG_METHOD:-$default_method}
   case "$method" in
     flow) export SVX_METALFX_FG_SETTLE=1 SVX_METALFX_FG_PROJECT=1 SVX_METALFX_FG_FLOW_DIV=2 ;;
     fast) export SVX_METALFX_FG_SETTLE=1 SVX_METALFX_FG_PROJECT=1 SVX_METALFX_FG_FLOW_DIV=4 ;;
@@ -287,7 +292,40 @@ preset_next() {
     *) fail 'Invalid detail setting.' ;;
   esac
   # A frame goes to the screen once it is finished. Waiting for it on the GPU could stop the game for 4 seconds.
-  export SVX_MTL4_PRESENT_WHEN_DONE=1 SVX_MTL4_RESET_AFTER_STALL=1
+  export SVX_MTL4_PRESENT_WHEN_DONE=1 SVX_MTL4_RESET_AFTER_STALL=1 SVX_MTL4_QUEUE_RECOVERY="${SVX_MTL4_QUEUE_RECOVERY:-1}"
+  # Guard frame generation against moderate/severe frame hitches and avoid torn geometry on shader bursts.
+  export SVX_METALFX_FG_HITCH_SKIP="${SVX_METALFX_FG_HITCH_SKIP:-1}"
+  export SVX_SDL_REPORT_MS="${SVX_SDL_REPORT_MS:-4}"
+  # Community-reported compatibility fixes: distant scenery flicker (M3/M4 culling race) and overly dark shadows.
+  if [[ "${SILVEX_FLICKER_FIX:-0}" == 1 ]]; then
+    export SVX_WAIT_FOR_CULL=1
+  fi
+  if [[ "${SILVEX_BRIGHT_SHADOWS:-0}" == 1 ]]; then
+    export SVX_AMBIENT_FLOOR="${SVX_AMBIENT_FLOOR:-0.34}"
+    export SVX_AMBIENT_REFLECT_FLOOR="${SVX_AMBIENT_REFLECT_FLOOR:-0.22}"
+  fi
+  # Explicit M3/M4 (Apple GPU family 9) hang safeguard + universal <=16 GB worker/memory caps (M1/M2/M3/M4/M5).
+  local _gpu_fam=0
+  [[ -x "$engine/target/metal/gpu-family" ]] && _gpu_fam=$("$engine/target/metal/gpu-family" 2>/dev/null || print 0)
+  if [[ "$_gpu_fam" == 1009 ]]; then
+    export SVX_MTL4_ALIAS_VISIBILITY="${SVX_MTL4_ALIAS_VISIBILITY:-0}"
+  fi
+  if (( $(/usr/sbin/sysctl -n hw.memsize 2>/dev/null || print 0) <= 17179869184 )); then
+    export SVX_METAL_BUF_HEAP_MB="${SVX_METAL_BUF_HEAP_MB:-64}"
+    export SVX_GRAPHICS_BUDGET_MS="${SVX_GRAPHICS_BUDGET_MS:-250}"
+    export SVX_COMPUTE_BUDGET_MS="${SVX_COMPUTE_BUDGET_MS:-250}"
+    export SVX_METAL_RESET_ROOM_MB="${SVX_METAL_RESET_ROOM_MB:-1280}"
+    export SVX_PREWARM_JOBS="${SVX_PREWARM_JOBS:-4}"
+    export SVX_MSC_WORKERS="${SVX_MSC_WORKERS:-3}"
+    export SVX_SUBRENDER_WORKERS="${SVX_SUBRENDER_WORKERS:-6}"
+    export SVX_HEAP_SYNC_THREADS="${SVX_HEAP_SYNC_THREADS:-2}"
+    export SVX_HEAP_FAST_SKIP="${SVX_HEAP_FAST_SKIP:-1}"
+    export SVX_ELASTIC_STREAM_BUDGET="${SVX_ELASTIC_STREAM_BUDGET:-1}"
+    export SVX_ELASTIC_CUT_MB="${SVX_ELASTIC_CUT_MB:-768}"
+    export SVX_EARLY_CACHED="${SVX_EARLY_CACHED:-1}"
+    export SVX_METAL_CUT_WAITS="${SVX_METAL_CUT_WAITS:-1}"
+    export SVX_METAL_HITCH_MS="${SVX_METAL_HITCH_MS:-0}"
+  fi
   rate=${SILVEX_PRESENT_HZ:-0}
   case "$rate" in
     0) # A MacBook Air has no fan. Rendering all it can heats it within minutes, and then it slows to
@@ -336,7 +374,17 @@ preset_next() {
       printf -v SVX_RENDER_SCALE '%d.%02d' $(( scale / 100 )) $(( scale % 100 ))
       export SVX_RENDER_SCALE
     fi
-    export SVX_SET=16gb SVX_CONSOLE=series-s
+    local mem_bytes gpu_fam=0
+    mem_bytes=$(/usr/sbin/sysctl -n hw.memsize 2>/dev/null || print 0)
+    [[ -x "$engine/target/metal/gpu-family" ]] && gpu_fam=$("$engine/target/metal/gpu-family" 2>/dev/null || print 0)
+    if (( mem_bytes > 0 && mem_bytes <= 17179869184 )) && [[ "$gpu_fam" == 1010 && -f "$engine/tools/macos/sets/m5-16gb-air.txt" ]]; then
+      export SVX_SET=m5-16gb-air SVX_CONSOLE=series-s
+    else
+      export SVX_SET=16gb SVX_CONSOLE=series-s
+    fi
+    if [[ "$choice" == 10 ]]; then
+      export SVX_DSTORAGE_MEMCACHE_MB="${SILVEX_DSTORAGE_MEMCACHE_MB:-256}"
+    fi
   fi
   # Hardware ray tracing. Off unless the player turns it on: it takes more graphics time and memory, and shaders of its own.
   [[ "${SILVEX_RAYS:-0}" == [01] ]] || fail 'Invalid ray tracing option.'
@@ -407,9 +455,13 @@ preset_next() {
   export SVX_MIXER_FILTER="${SVX_MIXER_FILTER:-1}" SVX_PATH_TABLE="${SVX_PATH_TABLE:-1}"
   # Small graphics jobs whose size the game works out itself stay in one go: 1,000 take 2.3 ms in place of 17 on an M5.
   export SVX_MTL4_CLAMP_BARRIER="${SVX_MTL4_CLAMP_BARRIER:-1}"
-  # Less work for each frame: the lamps that get a new shadow follow the graphics time (3 at least, 12 as the game has
-  # it, and all of them while a frame takes under 28 ms), and two chores of the engine take less of the processor.
-  export SVX_LAMP_SHADOWS="${SVX_LAMP_SHADOWS:-3/33.3}" SVX_METAL_FAST_SLOTS="${SVX_METAL_FAST_SLOTS:-1}" SVX_METAL_SWEEP_SPREAD="${SVX_METAL_SWEEP_SPREAD:-1}"
+  # Less work for each frame: the lamps that get a new shadow follow the graphics time (2 min on 16 GB Smooth/Low Memory,
+  # 3 min elsewhere, 12 max, all while a frame takes under 28 ms), and two chores of the engine take less of the processor.
+  local lamp_min=3
+  if [[ "$choice" == 7 || "$choice" == 10 ]] && (( $(/usr/sbin/sysctl -n hw.memsize 2>/dev/null || print 0) <= 17179869184 )); then
+    lamp_min=2
+  fi
+  export SVX_LAMP_SHADOWS="${SVX_LAMP_SHADOWS:-$lamp_min/33.3}" SVX_METAL_FAST_SLOTS="${SVX_METAL_FAST_SLOTS:-1}" SVX_METAL_SWEEP_SPREAD="${SVX_METAL_SWEEP_SPREAD:-1}"
   # 3x and 4x show their frames from a thread of their own. A window has three pictures to draw into, so the engine
   # stood still in every frame until the screen had shown an earlier one, and the graphics chip idled with it.
   export SVX_METALFX_FG_LINE="${SVX_METALFX_FG_LINE:-1}"
@@ -426,9 +478,23 @@ preset_next() {
   fi
   # A MacBook Air, and every other Mac with a base chip, has four fast cores. The game's 13 job threads took all of them,
   # and the few threads that every frame passes through waited. They now go first. In the engine's own test on a MacBook
-  # Air M5: 73 ms a frame, not 81.
+  # Air M5: 73 ms a frame, not 81. Also balance worker pools to 4P+6E cores on 16 GB fanless Macs to cut CPU contention,
+  # heat, and memory pressure across every preset.
   if [[ -z "${SVX_THREAD_ORDER:-}" && "${SILVEX_FAST_CORES:-$(/usr/sbin/sysctl -n hw.perflevel0.physicalcpu 2>/dev/null)}" == 4 ]]; then
     export SVX_THREAD_ORDER=1
+    export SVX_HOT_CODE="${SVX_HOT_CODE:-1}" SVX_METAL_THREAD_PRIORITY="${SVX_METAL_THREAD_PRIORITY:-1}"
+    if (( $(/usr/sbin/sysctl -n hw.memsize 2>/dev/null || print 0) <= 17179869184 )); then
+      export SVX_PREWARM_JOBS="${SVX_PREWARM_JOBS:-4}"
+      export SVX_MSC_WORKERS="${SVX_MSC_WORKERS:-3}"
+      export SVX_SUBRENDER_WORKERS="${SVX_SUBRENDER_WORKERS:-6}"
+      export SVX_HEAP_SYNC_THREADS="${SVX_HEAP_SYNC_THREADS:-2}"
+      export SVX_HEAP_FAST_SKIP="${SVX_HEAP_FAST_SKIP:-1}"
+      export SVX_ELASTIC_STREAM_BUDGET="${SVX_ELASTIC_STREAM_BUDGET:-1}"
+      export SVX_ELASTIC_CUT_MB="${SVX_ELASTIC_CUT_MB:-768}"
+      export SVX_EARLY_CACHED="${SVX_EARLY_CACHED:-1}"
+      export SVX_METAL_CUT_WAITS="${SVX_METAL_CUT_WAITS:-1}"
+      export SVX_METAL_HITCH_MS="${SVX_METAL_HITCH_MS:-0}"
+    fi
   fi
   # Made frames after the newest real one, which then waits for nothing, in place of between two.
   case "${SVX_FG_AHEAD:-0}" in 0|1) ;; *) fail 'Invalid response setting.' ;; esac

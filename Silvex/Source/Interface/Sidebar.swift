@@ -29,10 +29,11 @@ struct Sidebar: View {
         }
     }
     private var games:some View {
-        VStack(alignment:.leading,spacing:2) {
+        let winGames = store.allWindowsGames
+        return VStack(alignment:.leading,spacing:2) {
             Text(tr:"Games").font(.system(size:12,weight:.semibold)).foregroundStyle(Color.soft).padding(.leading,12).padding(.bottom,4)
             ForEach(store.library.games.prefix(5)) { game in
-                let on = game.id == store.game?.id
+                let on = store.page != .bottles && game.id == store.game?.id
                 Button { store.select(game); open(.play) } label: {
                     HStack(spacing:11) {
                         GameTile(title:game.shownTitle,on:on)
@@ -41,13 +42,26 @@ struct Sidebar: View {
                     }.padding(.horizontal,12).frame(height:32).contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(store.locked).accessibilityAddTraits(on ? .isSelected:[])
             }
-            Button { store.add() } label: {
+            ForEach(winGames.prefix(5), id:\.program.id) { entry in
+                let on = store.page == .bottles && entry.bottle.id == store.bottles.selectedBottle?.id
+                Button { store.openWindowsGame(entry.program, in:entry.bottle) } label: {
+                    HStack(spacing:11) {
+                        GameTile(title:entry.program.name,on:on)
+                        Text(verbatim:entry.program.name).font(.system(size:13,weight:.medium)).lineLimit(1)
+                        Spacer()
+                    }.padding(.horizontal,12).frame(height:32).contentShape(Rectangle())
+                }.buttonStyle(.plain).disabled(store.locked).accessibilityAddTraits(on ? .isSelected:[])
+            }
+            Menu {
+                Button(tr("Console Game")) { store.addConsoleGame() }
+                Button(tr("Windows Game")) { store.addWindowsGame() }
+            } label: {
                 HStack(spacing:11) {
                     Image(systemName:"plus").font(.system(size:12,weight:.bold)).foregroundStyle(Color.soft).frame(width:20)
                     Text(tr:"Add a Game…").font(.system(size:13)).foregroundStyle(Color.soft)
                     Spacer()
                 }.padding(.horizontal,12).frame(height:30).contentShape(Rectangle())
-            }.buttonStyle(.plain).disabled(store.locked)
+            }.menuStyle(.borderlessButton).menuIndicator(.hidden).disabled(store.locked)
         }
     }
     private func meter(_ name:String,_ value:String,_ part:Double,warn:Bool = false) -> some View {

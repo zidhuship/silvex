@@ -181,14 +181,32 @@ struct GuideView: View {
     }
     private var game:some View {
         page(store.game == nil ? "Add your game" : "Your game is added",store.game == nil ? "Choose the whole game folder. Silvex finds the rest." : "Silvex opens it from where it is.") {
-            FolderButton(added:store.game != nil) { store.changeGuideGame() }.padding(.bottom,24)
             if let game = store.game {
+                FolderButton(added:true) { store.changeGuideConsoleGame() }.padding(.bottom,24)
                 Text(verbatim:game.shownTitle).font(.system(size:20,weight:.semibold)).lineLimit(1)
                 Text(verbatim:game.path).font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(1).truncationMode(.middle).frame(maxWidth:480).padding(.top,5).help(game.path)
-                Button(tr("Change…")) { store.changeGuideGame() }.glassButton().padding(.top,18)
+                HStack(spacing:12) {
+                    Button(tr("Console Game")) { store.changeGuideConsoleGame() }.glassButton()
+                    Button(tr("Windows Game")) { store.addWindowsGame() }.glassButton()
+                }.padding(.top,18)
             } else {
+                HStack(spacing:16) {
+                    tile(false,height:164,{ store.changeGuideConsoleGame() }) {
+                        VStack(spacing:0) {
+                            Picture(symbol:"gamecontroller.fill",color:Color(rgb:0x5670FF),size:50).padding(.bottom,14)
+                            Text(tr:"Console Game").font(.system(size:18,weight:.semibold))
+                            Text(tr:"Choose a console game folder or its main .exe.").font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(2,reservesSpace:true).padding(.top,4)
+                        }
+                    }
+                    tile(false,height:164,{ store.addWindowsGame() }) {
+                        VStack(spacing:0) {
+                            Picture(symbol:"shippingbox.fill",color:Color(rgb:0x2FA866),size:50).padding(.bottom,14)
+                            Text(tr:"Windows Game").font(.system(size:18,weight:.semibold))
+                            Text(tr:"Choose any 32-bit or 64-bit Windows .exe for Bottles.").font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(2,reservesSpace:true).padding(.top,4)
+                        }
+                    }
+                }.frame(maxWidth:560).padding(.bottom,20)
                 Text(tr:"Nothing is copied or moved.").font(.system(size:15)).foregroundStyle(Color.soft)
-                Text(tr:"You can also choose the large .exe next to the .rpf files. Not a launcher or an installer.").font(.system(size:15)).foregroundStyle(Color.soft).frame(maxWidth:460).padding(.top,6)
             }
         }.disabled(store.locked)
     }
@@ -260,7 +278,10 @@ struct GuideView: View {
     }
     @ViewBuilder private var main:some View {
         if step == 2 && store.game == nil {
-            Button(tr("Choose Your Game")) { store.changeGuideGame() }.buttonStyle(GlassStyle(blue:true,size:.large)).keyboardShortcut(.defaultAction).disabled(store.locked)
+            HStack(spacing:12) {
+                Button(tr("Console Game")) { store.changeGuideConsoleGame() }.buttonStyle(GlassStyle(blue:true,size:.large)).keyboardShortcut(.defaultAction).disabled(store.locked)
+                Button(tr("Windows Game")) { store.addWindowsGame() }.buttonStyle(GlassStyle(size:.large)).disabled(store.locked)
+            }
         } else if step < Self.last {
             Button(tr("Continue")) { store.showGuide(step+1) }.buttonStyle(GlassStyle(blue:true,size:.large)).keyboardShortcut(.defaultAction)
                 .disabled(store.locked)

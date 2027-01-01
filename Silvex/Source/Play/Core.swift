@@ -94,6 +94,10 @@ struct Options: Codable {
     // What Silvex may change while the game runs. Not chosen: balanced on a Mac without a fan, else off.
     var steadiness: Steadiness?
     var steady: Steadiness { steadiness ?? (Hardware.fanless ? .balanced : .off) }
+    // Opt-in compatibility fixes & 16:10 / 21:9 display output overrides.
+    var flickerFix: Bool?
+    var brightShadows: Bool?
+    var customOutput: String?
     var environment: [String: String] {
         let shown = hidden != true
         var env = ["SVX_MOUSE_SENS":String(min(3.0, max(0.25, sensitivity))),
@@ -103,6 +107,8 @@ struct Options: Codable {
         env["SILVEX_HUD_LABEL"] = "0"
         env["SILVEX_HUD_OPACITY"] = shown ? "100" : "0"
         if shown && counter == .metal { env["SILVEX_METAL_HUD"] = "1" }
+        if flickerFix == true { env["SILVEX_FLICKER_FIX"] = "1" }
+        if brightShadows == true { env["SILVEX_BRIGHT_SHADOWS"] = "1" }
         return env
     }
 }
@@ -321,6 +327,18 @@ struct Job {
             guard !file.url.path.hasPrefix(root.path + "/"), !file.url.path.hasPrefix(bundle.path + "/") else {
                 throw Problem("Select a game executable outside Silvex.")
             }
+        }
+        if let custom = library.options.customOutput,
+           ["1728x1080","2560x1080","3440x1440"].contains(custom),
+           game?.supportsTuning != false,
+           fm.fileExists(atPath:root.appendingPathComponent(".silvex-next").path) {
+            env["SILVEX_OUTPUT"] = custom
+        }
+        if let custom = library.options.customOutput,
+           ["1728x1080","2560x1080","3440x1440"].contains(custom),
+           game?.supportsTuning != false,
+           fm.fileExists(atPath:root.appendingPathComponent(".silvex-next").path) {
+            env["SILVEX_OUTPUT"] = custom
         }
         env["SILVEX_FULLSCREEN"] = library.options.fullscreen == true ? "1" : "0"
         if check { return Job(script:script, arguments:["--check-runtime"], environment:env) }

@@ -8,10 +8,11 @@ import UniformTypeIdentifiers
 enum GraphicsTopic: String, CaseIterable { case overview = "Overview", picture = "Picture", light = "Light and world", motion = "Motion", more = "While you play" }
 
 enum Page: String, CaseIterable {
-    case play = "Play", activity = "Activity", graphics = "Graphics", controls = "Controls", mods = "Mods", saves = "Saves", shaders = "Shaders", setup = "Setup"
+    case play = "Play", bottles = "Bottles", activity = "Activity", graphics = "Graphics", controls = "Controls", mods = "Mods", saves = "Saves", shaders = "Shaders", setup = "Setup"
     var icon: String {
         switch self {
         case .play: return "play.fill"
+        case .bottles: return "shippingbox.fill"
         case .activity: return "chart.bar.fill"
         case .graphics: return "display"
         case .controls: return "gamecontroller.fill"
@@ -734,7 +735,9 @@ enum Session {
         if needsMetalUpdate { return "Update the engine to fix shader loading" }
         return game?.linked == true ? "Linked launcher" : "Ready to play"
     }
+    let bottles: BottlesModel
     init(preview: Bool = false) {
+        bottles = BottlesModel(preview: preview)
         Language.current = language
         if preview {
             isPreview = true
@@ -788,6 +791,13 @@ enum Session {
     func changeGuideGame() {
         let old = game
         add()
+        guard let old, let new = game, old.id != new.id, old.lastPlay == nil,
+              isPreview || !UserDefaults.standard.bool(forKey:"GuideSeen") else { return }
+        library.games.removeAll { $0.id == old.id }
+    }
+    func changeGuideConsoleGame() {
+        let old = game
+        addConsoleGame()
         guard let old, let new = game, old.id != new.id, old.lastPlay == nil,
               isPreview || !UserDefaults.standard.bool(forKey:"GuideSeen") else { return }
         library.games.removeAll { $0.id == old.id }
@@ -1194,6 +1204,34 @@ enum Session {
         library.selected = game.id
         resetStatus()
     }
+    func addConsoleGame() {
+        guard !locked, let url = pick(title:"Choose your own game folder or its main .exe",folder:false) else { return }
+        do {
+            let count = library.games.count
+            try library.add(url)
+            if library.games.count > count, library.defaultGraphics == nil { library.automatic = true }
+            resetStatus()
+            page = .play
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+    func addWindowsGame() {
+        guard !locked, let url = pick(title:"Choose any 32-bit or 64-bit Windows .exe",folder:false) else { return }
+        guard let pe = Self.resolveSupportedWindowsEXE(at:url) else {
+            problem = "This file is not a supported 32-bit or 64-bit Windows .exe executable."
+            return
+        }
+        routeWindowsEXEToBottles(pe)
+    }
+    /// All Windows programs registered across Bottles, paired with their parent bottle.
+    var allWindowsGames: [(bottle: Bottle, program: BottleProgram)] {
+        bottles.library.bottles.flatMap { bottle in bottle.programs.map { (bottle, $0) } }
+    }
+    func openWindowsGame(_ program: BottleProgram, in bottle: Bottle) {
+        bottles.selectBottle(bottle.id)
+        page = .bottles
+    }
     func add() {
         guard !locked, let url = pick(title:"Choose your own game folder or its main .exe",folder:false) else { return }
         do {
@@ -1203,7 +1241,61 @@ enum Session {
             if library.games.count > count, library.defaultGraphics == nil { library.automatic = true }
             resetStatus()
             page = .play
-        } catch { problem = error.localizedDescription }
+        } catch let originalError {
+            // Fall back to Bottles for any valid 32-bit or 64-bit Windows .exe supported by our WoW64 engine.
+            if let pe = Self.resolveSupportedWindowsEXE(at:url) {
+                routeWindowsEXEToBottles(pe)
+                return
+            }
+            problem = originalError.localizedDescription
+        }
+    }
+    private static func resolveSupportedWindowsEXE(at selection: URL) -> GameFile.WindowsPE? {
+        let resolved = selection.resolvingSymlinksInPath().standardizedFileURL
+        if (try? resolved.resourceValues(forKeys:[.isDirectoryKey]).isDirectory) == true {
+            let exes = ((try? FileManager.default.contentsOfDirectory(at:resolved,includingPropertiesForKeys:[.isSymbolicLinkKey],options:[.skipsHiddenFiles])) ?? [])
+                .filter { $0.pathExtension.lowercased() == "exe" }
+            let valid = exes.compactMap { try? GameFile.inspectWindowsPE($0) }
+            return valid.count == 1 ? valid[0] : nil
+        }
+        return try? GameFile.inspectWindowsPE(resolved)
+    }
+    private func routeWindowsEXEToBottles(_ pe: GameFile.WindowsPE) {
+        bottles.refresh()
+        guard let engine = bottles.engines.first(where:{ $0.isBuiltInSilvex }) ?? bottles.engines.first else {
+            problem = "Finish Setup to install the Silvex engine before adding this Windows .exe."
+            return
+        }
+        let targetBottle: Bottle
+        if let existing = bottles.selectedBottle ?? bottles.library.bottles.first {
+            targetBottle = existing
+        } else {
+            let renderer: BottleRenderer = engine.availableRenderers.contains(.d3dmetal) ? .d3dmetal : (engine.availableRenderers.first ?? .wined3d)
+            do {
+                let created = try BottleRunner.createBottle(name:"Windows Apps",engine:engine,renderer:renderer,sync:.msync,root:bottles.root)
+                bottles.library.bottles.append(created)
+                bottles.library.selectedID = created.id
+                bottles.save()
+                targetBottle = created
+            } catch {
+                problem = error.localizedDescription
+                return
+            }
+        }
+        let programName = pe.url.deletingPathExtension().lastPathComponent
+        if !targetBottle.programs.contains(where:{ $0.path == pe.url.path }) {
+            bottles.addProgram(pe.url,to:targetBottle.id)
+        }
+        bottles.selectBottle(targetBottle.id)
+        if guide != nil {
+            guide = nil
+            if !isPreview {
+                UserDefaults.standard.set(true,forKey:"GuideSeen")
+                UserDefaults.standard.removeObject(forKey:"GuideStep")
+            }
+        }
+        page = .bottles
+        bottles.notice = "Added \(programName.isEmpty ? pe.url.lastPathComponent : programName) (\(pe.archLabel)) to \(targetBottle.name)."
     }
     /// Silvex plays only with the engine it comes with. A folder chosen in an earlier version is let go of:
     /// it stays as it is, and the saves in it are copied once, before the next game.

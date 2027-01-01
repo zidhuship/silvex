@@ -10,6 +10,39 @@ struct HomePage: View {
         if store.needsMetalUpdate || store.timingRequired || store.unfinishedEngine { return "Update and Play" }
         return store.needsEngine ? "Set Up and Play" : "Play"
     }
+    private var gameSwitcher: some View {
+        let winGames = store.allWindowsGames
+        return Menu {
+            if !store.library.games.isEmpty {
+                Section(tr("Console Game")) {
+                    ForEach(store.library.games) { g in
+                        Button {
+                            store.select(g)
+                        } label: {
+                            Label(g.shownTitle, systemImage: g.id == store.game?.id ? "checkmark" : "gamecontroller.fill")
+                        }
+                    }
+                }
+            }
+            if !winGames.isEmpty {
+                Section(tr("Windows Game")) {
+                    ForEach(winGames, id: \.program.id) { entry in
+                        Button {
+                            store.openWindowsGame(entry.program, in: entry.bottle)
+                        } label: {
+                            Label("\(entry.program.name) (\(entry.bottle.name))", systemImage: "shippingbox.fill")
+                        }
+                    }
+                }
+            }
+            Divider()
+            Button(tr("Console Game")) { store.addConsoleGame() }
+            Button(tr("Windows Game")) { store.addWindowsGame() }
+        } label: {
+            Label(tr("Change Game"), systemImage: "arrow.left.arrow.right")
+        }
+        .menuStyle(.button).buttonStyle(GlassStyle(size:.large)).disabled(store.locked)
+    }
     private var actions:some View {
         HStack(spacing:14) {
             Button { store.launch() } label: {
@@ -17,6 +50,9 @@ struct HomePage: View {
             }.buttonStyle(GlassStyle(blue:true,size:.large))
                 .disabled(store.locked)
             if store.tracking || store.installing { StopButton(store:store) }
+            if !store.library.games.isEmpty || !store.allWindowsGames.isEmpty {
+                gameSwitcher
+            }
             if store.game != nil {
                 Menu {
                     Button(tr("Rename…")) { store.rename() }
@@ -37,6 +73,7 @@ struct HomePage: View {
                 if store.needsEngine {
                     Button(tr("Get the Engine")) { store.page = .setup }.buttonStyle(GlassStyle(size:.large)).disabled(store.locked)
                 }
+                Button(tr("Windows Game")) { store.addWindowsGame() }.buttonStyle(GlassStyle(size:.large)).disabled(store.locked)
                 Text(tr:store.needsEngine ? "You need both to play." : "Choose its folder or main .exe.").font(.system(size:14)).foregroundStyle(Color.soft).padding(.leading,6)
             }
         }

@@ -4,10 +4,49 @@ import UniformTypeIdentifiers
 
 // A header check catches common selection errors. The engine must still load the title.
 struct GameFile: Equatable {
+    struct WindowsPE: Equatable {
+        let url: URL
+        let machine: UInt16
+        let is64Bit: Bool
+        var archLabel: String { is64Bit ? "64-bit x86_64" : "32-bit x86" }
+    }
+
     let url: URL
     let size: Int
     let modified: Date
     let inode: UInt64
+
+    /// Accepts any valid local 32-bit (`i386`, `PE32`) or 64-bit (`x86_64`, `PE32+`) Windows `.exe` executable.
+    static func inspectWindowsPE(_ file: URL) throws -> WindowsPE {
+        let url = file.resolvingSymlinksInPath().standardizedFileURL
+        guard url.pathExtension.lowercased() == "exe", !url.path.contains("\n"),
+              !url.path.hasPrefix(Library.directory.path + "/") else {
+            throw Problem("Choose a local .exe outside Silvex from a game or app you own.")
+        }
+        let info = try url.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey])
+        let invalid = Problem("This file is not a supported 32-bit or 64-bit Windows .exe executable.")
+        guard info.isRegularFile == true, let size = info.fileSize, size >= 64 else { throw invalid }
+        let handle = try FileHandle(forReadingFrom:url)
+        defer { try? handle.close() }
+        guard let dos = try handle.read(upToCount:64), dos.count == 64, dos.starts(with:[77,90]) else { throw invalid }
+        let offset = dos[60..<64].reversed().reduce(0) { ($0 << 8) | Int($1) }
+        guard offset >= 64, offset <= size - 26 else { throw invalid }
+        try handle.seek(toOffset:UInt64(offset))
+        guard let pe = try handle.read(upToCount:26), pe.count == 26,
+              pe.starts(with:[80,69,0,0]) else { throw invalid }
+        let machine = UInt16(pe[4]) | (UInt16(pe[5]) << 8)
+        let characteristics = UInt16(pe[22]) | (UInt16(pe[23]) << 8)
+        let magic = UInt16(pe[24]) | (UInt16(pe[25]) << 8)
+        // Must be an executable image (0x0002) and not a DLL (0x2000).
+        guard characteristics & 0x0002 != 0, characteristics & 0x2000 == 0 else { throw invalid }
+        if machine == 0x8664 && magic == 0x020b {
+            return WindowsPE(url:url,machine:machine,is64Bit:true)
+        }
+        if machine == 0x014c && magic == 0x010b {
+            return WindowsPE(url:url,machine:machine,is64Bit:false)
+        }
+        throw invalid
+    }
 
     /// Takes the game's folder, the folder around it, or any program in it, and finds the game itself.
     static func choose(_ selection: URL) throws -> GameFile {

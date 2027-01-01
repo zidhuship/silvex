@@ -43,6 +43,7 @@ def slim_folder(folder):
 
 def archive(stage, out):
     """Files of one kind side by side, and x86 code prepared for the compressor. tar on macOS 15 and later reads both."""
+    import shutil
     names = []
     for place, folders, files in os.walk(stage):
         names += [os.path.relpath(place + "/" + n, stage) for n in files + [f for f in folders if os.path.islink(place + "/" + f)]]
@@ -50,7 +51,15 @@ def archive(stage, out):
     tar = subprocess.Popen(["/usr/bin/tar", "--no-xattrs", "--no-mac-metadata", "--uid", "0", "--gid", "0", "--uname", "", "--gname", "",
                             "-cf", "-", "-C", stage, "--null", "-T", "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     threading.Thread(target=lambda: (tar.stdin.write(b"\0".join(os.fsencode("./" + n) for n in names) + b"\0"), tar.stdin.close())).start()
-    filters = [{"id": lzma.FILTER_X86}, {"id": lzma.FILTER_LZMA2, "preset": 9 | lzma.PRESET_EXTREME, "dict_size": 64 << 20}]
-    with lzma.open(out, "wb", format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC64, filters=filters) as file:
-        for block in iter(lambda: tar.stdout.read(1 << 20), b""): file.write(block)
+    xz_bin = next((p for p in (shutil.which("xz"), "/opt/homebrew/bin/xz", "/usr/local/bin/xz") if p and os.path.exists(p)), None)
+    if xz_bin:
+        with open(out, "wb") as file:
+            xz = subprocess.Popen([xz_bin, "-T0", "-9e", "-C", "crc64", "--x86", "--lzma2=dict=64MiB"],
+                                  stdin=tar.stdout, stdout=file)
+            tar.stdout.close()
+            assert xz.wait() == 0, "xz stopped"
+    else:
+        filters = [{"id": lzma.FILTER_X86}, {"id": lzma.FILTER_LZMA2, "preset": 9 | lzma.PRESET_EXTREME, "dict_size": 64 << 20}]
+        with lzma.open(out, "wb", format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC64, filters=filters) as file:
+            for block in iter(lambda: tar.stdout.read(1 << 20), b""): file.write(block)
     assert tar.wait() == 0, "tar stopped"

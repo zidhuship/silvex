@@ -43,6 +43,11 @@ extension Check {
         saved > 0 ? .init(id:"Shaders",detail:"\(saved.formatted()) saved") : .init(id:"Shaders",level:.note,detail:"The first start is slow, once")
     }
     static func saves(kept:Bool) -> Check { .init(id:"Saves",detail:kept ? "Kept by Silvex" : "None yet") }
+    static func drive(isInternal:Bool?) -> Check {
+        isInternal == false
+            ? .init(id:"Storage",level:.note,detail:"External drive · Internal SSD or fast NVMe recommended")
+            : .init(id:"Storage",detail:"Internal SSD")
+    }
 }
 
 extension Store {
@@ -51,9 +56,12 @@ extension Store {
             return [.game(chosen:game != nil,found:true),.engine(missing:needsEngine,newer:false),.memory(free:61),.space(free:212_000_000_000),.shaders(saved:cache?.files ?? 0),.saves(kept:game != nil)]
         }
         let free = (try? FileManager.default.homeDirectoryForCurrentUser.resourceValues(forKeys:[.volumeAvailableCapacityKey]))?.volumeAvailableCapacity
+        let isInternal: Bool? = game.flatMap {
+            try? URL(fileURLWithPath:$0.path).resourceValues(forKeys:[.volumeIsInternalKey]).volumeIsInternal
+        }
         return [.game(chosen:game != nil,found:game.map { FileManager.default.fileExists(atPath:$0.path) } ?? false),
                 .engine(missing:needsEngine || requirement != nil,newer:game?.linked != true && (outdated || engineUpdate != nil || needsMetalUpdate)),
-                .memory(free:Hardware.free()),.space(free:free.map(Int64.init)),.shaders(saved:cache?.files ?? 0),.saves(kept:hasSaves)]
+                .memory(free:Hardware.free()),.space(free:free.map(Int64.init)),.drive(isInternal:isInternal),.shaders(saved:cache?.files ?? 0),.saves(kept:hasSaves)]
     }
     func fix(_ check:Check) {
         guard !locked else { return }
@@ -123,7 +131,14 @@ extension Store {
                 .init(title:"Run Setup Again",place:"Setup",symbol:"list.bullet.clipboard.fill",words:"guide first welcome",enabled:free) { self.openGuide() },
                 .init(title:"Clean up shaders",place:"Shaders",symbol:"sparkles",words:"cache delete clear reset rebuild",enabled:free && game?.linked != true && (cache?.files ?? 0) > 0) { self.show(.shaders); self.cleanShaders() },
                 .init(title:"Uninstall Silvex",place:"Setup",symbol:"trash.fill",words:"delete remove app",enabled:free) { self.show(.setup); self.uninstall() },
-                .init(title:"Get Help",place:"Help",symbol:"paperplane.fill",words:"telegram support problem crash") { Links.open(Links.help) }]
+                .init(title:"Install Engine Manifest…",place:"Bottles",symbol:"shippingbox.fill",words:"silvex wine engine manifest json",enabled:!self.bottles.locked) { self.show(.bottles); self.bottles.pickManifestFile() },
+                .init(title:"New Bottle",place:"Bottles",symbol:"plus.square.fill",words:"silvex prefix windows game d3dmetal dxmt dxvk",enabled:!self.bottles.locked && !self.bottles.engines.isEmpty) { self.show(.bottles); self.bottles.createBottleOpen = true },
+                .init(title:"Allot Storage…",place:"Bottles",symbol:"internaldrive.fill",words:"drive disk space sparsebundle allocate storage games",enabled:!self.bottles.locked && self.bottles.selectedBottle != nil) { self.show(.bottles); self.bottles.allotStorageOpen = true },
+                .init(title:"Get Help",place:"Help",symbol:"paperplane.fill",words:"telegram support problem crash") { Links.open(Links.help) },
+                setting("Scenery flicker fix",.more,"flicker blink distant trees buildings m3 m4"),
+                setting("Brighter shadows",.more,"dark shadow sunkissed lighting night"),
+                setting("Display aspect / ultrawide",.more,"ultrawide 21:9 16:10 2560x1080 3440x1440 1728x1080"),
+                .init(title:"GitHub",place:"About",symbol:"link",words:"source repo repository code") { Links.open(Links.project) }]
         return all
     }
     func show(_ next:Page) { page = next; if next == .shaders { scanCache() } }

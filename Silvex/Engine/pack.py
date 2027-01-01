@@ -59,7 +59,7 @@ for folder, folders, files in os.walk(wine):
     for name in files:
         path, stem = folder + "/" + name, name.rsplit(".", 1)[0]
         if name.endswith(".a") or name in LEFT_OUT: continue
-        if relative.startswith("lib/wine/") and stem in APPLE: continue
+        if relative in ("lib/wine/x86_64-unix", "lib/wine/x86_64-windows") and stem in APPLE: continue
         if relative.startswith("lib"):
             assert not os.path.islink(path), "Unexpected link: " + path
             assert name in built or (relative == "lib" and stem in LIBRARIES), "Not from the Wine build: " + path
@@ -68,13 +68,19 @@ for folder, folders, files in os.walk(wine):
         os.makedirs(os.path.dirname(copy), exist_ok=True)
         shutil.copy2(path, copy, follow_symlinks=False)
 
-# 3. The engine and its Metal bridge.
+# 3. The engine, its Metal bridge, controller bridge helper, and runtime shims.
 for name in (f"metal/x86_64-unix/{NAME}_metal.so", f"metal/x86_64-windows/{NAME}_metal.dll",
              f"metal/x86_64-unix/{NAME}-msc-worker", "metal/x86_64-unix/dualsense-volume",
              f"metal/arm64-unix/{NAME}_metal.dylib", "metal/gpu-family", f"metal/{NAME}-family.h",
              f"x86_64-pc-windows-gnullvm/release/{NAME}.exe", f"release/{NAME}", "dxc-d3dmetal", "prewarm-window"):
     os.makedirs(os.path.dirname(stage + "/target/" + name), exist_ok=True)
     shutil.copy2(target + "/" + name, stage + "/target/" + name)
+for opt in ("svx-pad-bridge", "shims"):
+    src_opt = target + "/" + opt
+    if os.path.isdir(src_opt):
+        shutil.copytree(src_opt, stage + "/target/" + opt, dirs_exist_ok=True)
+    elif os.path.isfile(src_opt):
+        shutil.copy2(src_opt, stage + "/target/" + opt)
 
 # The licences of Wine and of the libraries it links.
 def licence(name, data):
@@ -90,7 +96,8 @@ for archive, names in {"SDL2-2.32.10.tar.gz": ["LICENSE.txt"], "freetype-2.14.3.
         licence(folder + "-" + os.path.basename(name), run("tar", "-xOf", sources + "/" + archive, folder + "/" + name))
 
 # 4. Drop debug data, and paths of the Mac it was built on.
-strip = "/opt/homebrew/bin/x86_64-w64-mingw32-strip"
+strip64 = "/opt/homebrew/bin/x86_64-w64-mingw32-strip"
+strip32 = "/opt/homebrew/bin/i686-w64-mingw32-strip"
 mach = []
 count = size = 0
 for folder, _, files in os.walk(stage):
@@ -102,7 +109,8 @@ for folder, _, files in os.walk(stage):
         offset = int.from_bytes(data[0x3C:0x40], "little") if data[:2] == b"MZ" else 0
         if offset and data[offset:offset + 4] == b"PE\0\0" and "/target/" in path:
             builtin = data[0x40:0x60]
-            subprocess.run([strip, "--strip-debug", path], check=True, stderr=subprocess.DEVNULL)
+            tool = strip32 if ("/i386-windows/" in path and os.path.exists(strip32)) else strip64
+            subprocess.run([tool, "--strip-debug", path], check=True, stderr=subprocess.DEVNULL)
             with open(path, "rb") as file: data = file.read()
             if builtin.startswith(b"Wine "): assert data[0x40:0x60] == builtin, "Lost Wine's mark: " + path
         elif kind == b"\xcf\xfa\xed\xfe":

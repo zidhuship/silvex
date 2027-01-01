@@ -27,8 +27,16 @@ LEFT_OUT = {"fsutil.exe"}
 
 def run(*command):
     return subprocess.run(command, check=True, stdout=subprocess.PIPE).stdout
+_cache = {}
 def read(path):
-    with open(path, "rb") as file: return file.read()
+    if path not in _cache:
+        with open(path, "rb") as file: _cache[path] = file.read()
+    return _cache[path]
+def read_fresh(path):
+    with open(path, "rb") as file:
+        data = file.read()
+    _cache[path] = data
+    return data
 def neutral(data):
     return data.replace(HOME, NEUTRAL).replace(HOME.decode().encode("utf-16-le"), NEUTRAL.decode().encode("utf-16-le"))
 
@@ -101,7 +109,7 @@ strip = next((p for p in [shutil.which("x86_64-w64-mingw32-strip"), "/opt/homebr
 assert strip, "Set MINGW_STRIP to an x86_64-w64-mingw32-strip."
 mark = read(dll)[0x40:0x60]
 subprocess.run([strip, "--strip-debug", dll], check=True)
-assert mark.startswith(b"Wine ") and read(dll)[0x40:0x60] == mark, "Lost Wine's mark"
+assert mark.startswith(b"Wine ") and read_fresh(dll)[0x40:0x60] == mark, "Lost Wine's mark"
 if rust: subprocess.run([strip, "--strip-debug", stage + "/target/" + programs[0]], check=True)
 
 slim.slim_folder(stage + "/target")
@@ -109,7 +117,7 @@ slim.slim_folder(stage + "/target")
 # 3. No path of this Mac, a signature for each changed program, one time for all.
 for name in changed + ["target/" + n for n in BUILT + programs]:
     path = stage + "/" + name
-    data = read(path)
+    data = read_fresh(path)
     if neutral(data) != data:
         with open(path, "r+b") as file: file.write(neutral(data))
     if data[:4] == b"\xcf\xfa\xed\xfe":

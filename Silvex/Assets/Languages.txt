@@ -9221,3 +9221,1283 @@ Shaders nettoyés
 シェーダーを整理しました
 셰이더를 정리했습니다
 Shaders limpiados
+
+Allow Input Monitoring for Bluetooth and Steam controllers.
+请允许输入监控以支持蓝牙和 Steam 手柄。
+Разрешите «Мониторинг ввода» для Bluetooth и контроллеров Steam.
+اسمح بمراقبة الإدخال لأيدي تحكم Bluetooth وSteam.
+Autorisez l’écoute de l’entrée pour les manettes Bluetooth et Steam.
+Bluetooth और Steam कंट्रोलर के लिए इनपुट मॉनिटरिंग की अनुमति दें।
+Bluetooth と Steam コントローラーのために入力監視を許可してください。
+Bluetooth 및 Steam 컨트롤러를 위해 입력 모니터링을 허용하세요.
+Permite la monitorización de entrada para mandos Bluetooth y Steam.
+
+Input Monitoring
+输入监控
+Мониторинг ввода
+مراقبة الإدخال
+Écoute de l’entrée
+इनपुट मॉनिटरिंग
+入力監視
+입력 모니터링
+Monitorización de entrada
+
+Background input
+后台输入
+Ввод в фоне
+الإدخال في الخلفية
+Entrée en arrière-plan
+बैकग्राउंड इनपुट
+バックグラウンド入力
+백그라운드 입력
+Entrada en segundo plano
+
+Keep controllers working when the window loses focus
+窗口失去焦点时保持手柄可用
+Сохранять работу геймпадов, когда окно не в фокусе
+إبقاء أيدي التحكم تعمل عند فقدان النافذة للتركيز
+Garder les manettes actives quand la fenêtre perd le focus
+विंडो से फ़ोकस हटने पर भी कंट्रोलर चालू रखें
+ウィンドウが非アクティブでもコントローラーを有効にする
+창이 비활성 상태여도 컨트롤러 입력 유지
+Mantener activos los mandos cuando la ventana pierde el foco
+
+Nintendo button labels
+任天堂按键标签
+Подписи кнопок Nintendo
+تسميات أزرار Nintendo
+Libellés des boutons Nintendo
+Nintendo बटन लेबल
+Nintendo ボタン表示
+Nintendo 버튼 표시
+Etiquetas de botones de Nintendo
+
+Use printed A, B, X and Y instead of Xbox positions
+使用手柄上印刷的 A、B、X 和 Y，而不是 Xbox 位置
+Использовать напечатанные A, B, X и Y вместо раскладки Xbox
+استخدام أحرف A وB وX وY المطبوعة بدلًا من مواقع Xbox
+Utiliser les lettres A, B, X et Y imprimées au lieu des positions Xbox
+Xbox की जगह छपे हुए A, B, X और Y का उपयोग करें
+Xbox の配置ではなく印字された A、B、X、Y を使う
+Xbox 위치 대신 인쇄된 A, B, X, Y 사용
+Usar A, B, X e Y impresas en lugar de las posiciones de Xbox
+
+Compatibility mode
+兼容模式
+Режим совместимости
+وضع التوافق
+Mode de compatibilité
+संगतता मोड
+互換モード
+호환 모드
+Modo de compatibilidad
+
+Use alternate input backend if a controller is not detected
+未检测到手柄时使用备用输入后端
+Использовать альтернативный бэкенд ввода, если геймпад не найден
+استخدام واجهة إدخال بديلة إذا لم تُكتشف يد التحكم
+Utiliser un autre moteur d’entrée si une manette n’est pas détectée
+कंट्रोलर न दिखने पर वैकल्पिक इनपुट बैकएंड उपयोग करें
+コントローラーが認識されない場合に別の入力方式を使う
+컨트롤러가 인식되지 않으면 대체 입력 백엔드 사용
+Usar otro motor de entrada si no se detecta el mando
+
+Hide duplicate controller
+隐藏重复手柄
+Скрыть дублирующийся геймпад
+إخفاء يد التحكم المكررة
+Masquer la manette en double
+डुप्लीकेट कंट्रोलर छिपाएँ
+重複したコントローラーを隠す
+중복 컨트롤러 숨기기
+Ocultar mando duplicado
+
+Fix double input when using a Steam Controller bridge
+使用 Steam 手柄桥接时避免双重输入
+Исправить двойной ввод при использовании моста Steam Controller
+منع الإدخال المزدوج عند استخدام جسر Steam Controller
+Éviter les doubles entrées avec un pont Steam Controller
+Steam कंट्रोलर ब्रिज इस्तेमाल करते समय डबल इनपुट रोकें
+Steam コントローラーブリッジ使用時の二重入力を防ぐ
+Steam 컨트롤러 브리지 사용 시 중복 입력 방지
+Evitar doble entrada al usar un puente de Steam Controller
+
+Bottles
+容器
+Контейнеры
+الحاويات
+Conteneurs
+बॉटल
+ボトル
+보틀
+Botellas
+
+Run general Windows games with checksum-verified engines, switching and rollback.
+使用经过校验和验证的引擎运行通用 Windows 游戏，支持切换与回滚。
+Запуск обычных игр Windows с проверкой контрольных сумм движков, переключением и откатом.
+تشغيل ألعاب Windows العامة بمحركات مُتحقق منها ببصمة SHA-256 مع التبديل والرجوع.
+Exécutez des jeux Windows généraux avec des moteurs vérifiés, changement et retour arrière.
+चेकसम-सत्यापित इंजन, स्विचिंग और रोलबैक के साथ सामान्य Windows गेम चलाएँ।
+チェックサム検証済みエンジンで一般的な Windows ゲームを実行し、切り替えやロールバックに対応します。
+체크섬이 검증된 엔진으로 일반 Windows 게임을 실행하고 전환 및 롤백합니다.
+Ejecuta juegos generales de Windows con motores verificados, cambio y reversión.
+
+Engines
+引擎
+Движки
+المحركات
+Moteurs
+इंजन
+エンジン
+엔진
+Motores
+
+Install Engine Manifest…
+安装引擎清单…
+Установить манифест движка…
+تثبيت بيان المحرك…
+Installer un manifeste de moteur…
+इंजन मैनिफ़ेस्ट इंस्टॉल करें…
+エンジンマニフェストをインストール…
+엔진 매니페스트 설치…
+Instalar manifiesto de motor…
+
+Install Manifest…
+安装清单…
+Установить манифест…
+تثبيت البيان…
+Installer le manifeste…
+मैनिफ़ेस्ट इंस्टॉल करें…
+マニフェストをインストール…
+매니페스트 설치…
+Instalar manifiesto…
+
+Manifest URL…
+清单链接…
+URL манифеста…
+رابط البيان…
+URL du manifeste…
+मैनिफ़ेस्ट URL…
+マニフェスト URL…
+매니페스트 URL…
+URL del manifiesto…
+
+New Bottle
+新建容器
+Новый контейнер
+حاوية جديدة
+Nouveau conteneur
+नई बॉटल
+新規ボトル
+새 보틀
+Nueva botella
+
+Bottle name
+容器名称
+Имя контейнера
+اسم الحاوية
+Nom du conteneur
+बॉटल का नाम
+ボトル名
+보틀 이름
+Nombre de la botella
+
+No engines installed
+尚未安装引擎
+Движки не установлены
+لا توجد محركات مثبتة
+Aucun moteur installé
+कोई इंजन इंस्टॉल नहीं है
+エンジンがインストールされていません
+설치된 엔진이 없습니다
+No hay motores instalados
+
+No bottles yet
+尚无容器
+Контейнеров пока нет
+لا توجد حاويات بعد
+Aucun conteneur pour l’instant
+अभी कोई बॉटल नहीं है
+ボトルがまだありません
+아직 보틀이 없습니다
+Aún no hay botellas
+
+Create
+创建
+Создать
+إنشاء
+Créer
+बनाएँ
+作成
+만들기
+Crear
+
+Select
+选择
+Выбрать
+اختيار
+Sélectionner
+चुनें
+選択
+선택
+Seleccionar
+
+Selected
+已选择
+Выбрано
+محدد
+Sélectionné
+चयनित
+選択済み
+선택됨
+Seleccionado
+
+Open Folder
+打开文件夹
+Открыть папку
+فتح المجلد
+Ouvrir le dossier
+फ़ोल्डर खोलें
+フォルダを開く
+폴더 열기
+Abrir carpeta
+
+Roll Back
+回滚
+Откатить
+التراجع
+Revenir
+वापस जाएँ
+ロールバック
+롤백
+Revertir
+
+Accept D3DMetal License
+接受 D3DMetal 许可
+Принять лицензию D3DMetal
+قبول ترخيص D3DMetal
+Accepter la licence D3DMetal
+D3DMetal लाइसेंस स्वीकार करें
+D3DMetal ライセンスに同意
+D3DMetal 라이선스 동의
+Aceptar licencia de D3DMetal
+
+Renderer
+渲染器
+Рендерер
+عارض الرسوميات
+Moteur de rendu
+रेंडरर
+レンダラー
+렌더러
+Renderizador
+
+Sync mode
+同步模式
+Режим синхронизации
+وضع المزامنة
+Mode de synchronisation
+सिंक मोड
+同期モード
+동기화 모드
+Modo de sincronización
+
+Refresh Prefix
+刷新前缀
+Обновить префикс
+تحديث البادئة
+Actualiser le préfixe
+प्रीफ़िक्स ताज़ा करें
+プレフィックスを更新
+프리픽스 새로 고침
+Actualizar prefijo
+
+Programs
+程序
+Программы
+البرامج
+Programmes
+प्रोग्राम
+プログラム
+프로그램
+Programas
+
+Add Program…
+添加程序…
+Добавить программу…
+إضافة برنامج…
+Ajouter un programme…
+प्रोग्राम जोड़ें…
+プログラムを追加…
+프로그램 추가…
+Añadir programa…
+
+Run
+运行
+Запустить
+تشغيل
+Lancer
+चलाएँ
+実行
+실행
+Ejecutar
+
+Environment variables
+环境变量
+Переменные среды
+متغيرات البيئة
+Variables d’environnement
+एनवायरनमेंट वेरिएबल
+環境変数
+환경 변수
+Variables de entorno
+
+Save Environment
+保存环境
+Сохранить среду
+حفظ المتغيرات
+Enregistrer l’environnement
+एनवायरनमेंट सहेजें
+環境変数を保存
+환경 변수 저장
+Guardar entorno
+
+Install Engine Manifest
+安装引擎清单
+Установить манифест движка
+تثبيت بيان المحرك
+Installer un manifeste de moteur
+इंजन मैनिफ़ेस्ट इंस्टॉल करें
+エンジンマニフェストをインストール
+엔진 매니페스트 설치
+Instalar manifiesto de motor
+
+Load Manifest
+加载清单
+Загрузить манифест
+تحميل البيان
+Charger le manifeste
+मैनिफ़ेस्ट लोड करें
+マニフェストを読み込む
+매니페스트 불러오기
+Cargar manifiesto
+
+Include optional components
+包含可选组件
+Включать необязательные компоненты
+تضمين المكونات الاختيارية
+Inclure les composants facultatifs
+वैकल्पिक घटक शामिल करें
+オプションのコンポーネントを含める
+선택적 구성 요소 포함
+Incluir componentes opcionales
+
+Engine manifests follow Silvex's v0 checksum-pinned format (GPL-3.0). D3DMetal requires explicit license acceptance.
+引擎清单遵循 Silvex v0 校验和固定格式（GPL-3.0）。D3DMetal 需要明确接受许可。
+Манифесты движков соответствуют формату Silvex v0 с проверкой контрольных сумм (GPL-3.0). Для D3DMetal требуется принять лицензию.
+تتبع بيانات المحركات تنسيق Silvex v0 المثبّت ببصمة التحقق (GPL-3.0). يتطلب D3DMetal قبول الترخيص صراحةً.
+Les manifestes suivent le format Silvex v0 vérifié par somme de contrôle (GPL-3.0). D3DMetal exige l’acceptation explicite de la licence.
+इंजन मैनिफ़ेस्ट Silvex के v0 चेकसम-पिन फ़ॉर्मेट (GPL-3.0) का पालन करते हैं। D3DMetal के लिए स्पष्ट लाइसेंस स्वीकृति आवश्यक है।
+エンジンマニフェストは Silvex v0 のチェックサム固定形式（GPL-3.0）に準拠しています。D3DMetal には明示的なライセンス同意が必要です。
+엔진 매니페스트는 Silvex v0 체크섬 고정 형식(GPL-3.0)을 따릅니다. D3DMetal은 명시적인 라이선스 동의가 필요합니다.
+Los manifiestos de motor siguen el formato Silvex v0 verificado por suma de comprobación (GPL-3.0). D3DMetal requiere aceptar la licencia explícitamente.
+
+Allot Storage…
+分配存储空间…
+Выделить место…
+تخصيص مساحة تخزين…
+Allouer du stockage…
+स्टोरेज आवंटित करें…
+ストレージを割り当て…
+저장 공간 할당…
+Asignar almacenamiento…
+
+Storage
+存储
+Хранилище
+التخزين
+Stockage
+स्टोरेज
+ストレージ
+저장 공간
+Almacenamiento
+
+APFS Drive
+APFS 驱动器
+Диск APFS
+قرص APFS
+Disque APFS
+APFS ड्राइव
+APFS ドライブ
+APFS 드라이브
+Unidad APFS
+
+Folder Drive
+文件夹驱动器
+Диск-папка
+قرص مجلد
+Disque dossier
+फ़ोल्डर ड्राइव
+フォルダードライブ
+폴더 드라이브
+Unidad de carpeta
+
+Grows as used up to a hard macOS capacity cap (no sudo)
+按需增长，最高不超过 macOS 硬容量上限（无需 sudo）
+Растёт по мере использования до жёсткого лимита macOS (без sudo)
+ينمو عند الاستخدام حتى حد سعة macOS الصارم (بدون sudo)
+S’étend à l’usage jusqu’à une limite stricte macOS (sans sudo)
+उपयोग के अनुसार macOS की सख्त सीमा तक बढ़ता है (बिना sudo)
+使用量に応じて macOS の上限まで自動拡張（sudo 不要）
+사용량에 따라 macOS 최대 한도까지 확장 (sudo 불필요)
+Crece según el uso hasta el límite estricto de macOS (sin sudo)
+
+Instant folder mapped as a Windows drive letter
+即时将文件夹映射为 Windows 盘符
+Мгновенная папка, подключённая как буква диска Windows
+مجلد فوري مرتبط بحرف قرص Windows
+Dossier instantané monté comme lettre de lecteur Windows
+Windows ड्राइव अक्षर के रूप में तुरंत मैप किया गया फ़ोल्डर
+フォルダーを即座に Windows ドライブ文字へ割り当て
+폴더를 즉시 Windows 드라이브 문자로 매핑
+Carpeta instantánea asignada como letra de unidad Windows
+
+Use C:\ or an allotted drive (such as D:\) in Windows installers. Z:\ is macOS's read-only root folder.
+在 Windows 安装程序中使用 C:\ 或已分配的驱动器（例如 D:\）。Z:\ 是 macOS 的只读根目录。
+Используйте C:\ или выделенный диск (например D:\) в установщиках Windows. Z:\ — корневая папка macOS только для чтения.
+استخدم C:\ أو قرصًا مخصصًا (مثل D:\) في مثبتات Windows. إن Z:\ هو مجلد جذر macOS للقراءة فقط.
+Utilisez C:\ ou un lecteur alloué (tel que D:\) dans les installateurs Windows. Z:\ est la racine en lecture seule de macOS.
+Windows इंस्टॉलर में C:\ या आवंटित ड्राइव (जैसे D:\) चुनें। Z:\ macOS का रीड-ओनली रूट फ़ोल्डर है।
+Windows インストーラーでは C:\ または割り当て済みドライブ（D:\ など）を指定してください。Z:\ は macOS の読み取り専用ルートです。
+Windows 설치 프로그램에서는 C:\ 또는 할당된 드라이브(예: D:\)를 사용하세요. Z:\는 macOS의 읽기 전용 루트 폴더입니다.
+Usa C:\ o una unidad asignada (como D:\) en los instaladores de Windows. Z:\ es la carpeta raíz de solo lectura de macOS.
+
+Adds a writable Windows drive letter inside this bottle without touching macOS system files.
+在此容器内添加可写的 Windows 盘符，不会更改 macOS 系统文件。
+Добавляет доступный для записи диск Windows в этот контейнер, не затрагивая системные файлы macOS.
+يضيف حرف قرص Windows قابلًا للكتابة داخل هذه البيئة دون المساس بملفات نظام macOS.
+Ajoute une lettre de lecteur Windows accessible en écriture dans ce conteneur sans toucher aux fichiers macOS.
+macOS सिस्टम फ़ाइलों को छुए बिना इस बॉटल में लिखने योग्य Windows ड्राइव जोड़ता है।
+macOS のシステムファイルに触れず、このボトル内に書き込み可能な Windows ドライブを追加します。
+macOS 시스템 파일을 건드리지 않고 이 보틀 안에 쓰기 가능한 Windows 드라이브를 추가합니다.
+Añade una letra de unidad Windows grabable dentro de este contenedor sin tocar los archivos de macOS.
+
+Drive letter
+盘符
+Буква диска
+حرف القرص
+Lettre du lecteur
+ड्राइव अक्षर
+ドライブ文字
+드라이브 문자
+Letra de unidad
+
+Label
+标签
+Метка
+التسمية
+Nom
+लेबल
+ラベル
+레이블
+Etiqueta
+
+Drive type
+驱动器类型
+Тип диска
+نوع القرص
+Type de lecteur
+ड्राइव प्रकार
+ドライブの種類
+드라이브 유형
+Tipo de unidad
+
+Storage size
+存储大小
+Размер хранилища
+حجم التخزين
+Taille du stockage
+स्टोरेज आकार
+ストレージ容量
+저장 공간 크기
+Tamaño de almacenamiento
+
+Choose Folder…
+选择文件夹…
+Выбрать папку…
+اختيار مجلد…
+Choisir un dossier…
+फ़ोल्डर चुनें…
+フォルダーを選択…
+폴더 선택…
+Elegir carpeta…
+
+Create Drive
+创建驱动器
+Создать диск
+إنشاء القرص
+Créer le lecteur
+ड्राइव बनाएँ
+ドライブを作成
+드라이브 만들기
+Crear unidad
+
+Mount
+挂载
+Подключить
+تركيب
+Monter
+माउंट करें
+マウント
+마운트
+Montar
+
+Unmount
+卸载
+Отключить
+إلغاء التركيب
+Démonter
+अनमाउंट करें
+アンマウント
+마운트 해제
+Desmontar
+
+Direct syscall shim
+直接系统调用垫片
+Прокси прямых системных вызовов
+محوّل نداءات النظام المباشرة
+Relais d’appels système directs
+डायरेक्ट सिस्टम कॉल शिम
+直接システムコール互換シム
+직접 시스템 호출 호환 심
+Compatibilidad de llamadas directas
+
+Fixes crashes in protected apps using int 0x2e calls
+修复使用 int 0x2e 调用的受保护应用的崩溃
+Исправляет вылеты защищённых программ с вызовами int 0x2e
+يصلح الأعطال في التطبيقات المحمية التي تستخدم int 0x2e
+Corrige les plantages des applications protégées utilisant int 0x2e
+int 0x2e कॉल करने वाले सुरक्षित ऐप्स के क्रैश ठीक करता है
+int 0x2e を使う保護アプリのクラッシュを防ぎます
+int 0x2e 호출을 사용하는 보호 앱의 충돌을 방지합니다
+Corrige cierres en apps protegidas que usan int 0x2e
+
+Modern GPU driver version
+新版显卡驱动版本
+Версия нового драйвера GPU
+إصدار حديث لتعريف بطاقة الرسومات
+Version récente du pilote GPU
+नया GPU ड्राइवर संस्करण
+新しい GPU ドライバーバージョン
+최신 GPU 드라이버 버전
+Versión moderna del controlador GPU
+
+Reports a newer NVIDIA driver so DLSS options appear on D3DMetal
+报告较新的 NVIDIA 驱动，使 D3DMetal 中显示 DLSS 选项
+Сообщает более новый драйвер NVIDIA, чтобы DLSS появился в D3DMetal
+يعرض تعريف NVIDIA أحدث لإظهار خيارات DLSS على D3DMetal
+Annonce un pilote NVIDIA plus récent pour afficher DLSS sur D3DMetal
+नया NVIDIA ड्राइवर दिखाता है ताकि D3DMetal में DLSS विकल्प मिलें
+新しい NVIDIA ドライバーとして通知し D3DMetal で DLSS を表示します
+최신 NVIDIA 드라이버로 보고해 D3DMetal에서 DLSS를 표시합니다
+Informa un controlador NVIDIA más reciente para mostrar DLSS en D3DMetal
+
+Presets
+预设
+Пресеты
+إعدادات مسبقة
+Préréglages
+प्रीसेट
+プリセット
+프리셋
+Preajustes
+
+Apply a tuned engine profile for this bottle
+为此容器应用调优后的引擎配置
+Применить настроенный профиль движка для этого контейнера
+تطبيق ملف محرك مضبوط لهذه الحاوية
+Appliquer un profil moteur optimisé à cette bouteille
+इस बॉटल के लिए अनुकूलित इंजन प्रोफ़ाइल लागू करें
+このボトルに最適化済みエンジンプロファイルを適用
+이 보틀에 최적화된 엔진 프로필 적용
+Aplicar un perfil de motor optimizado a esta botella
+
+Default
+默认
+По умолчанию
+افتراضي
+Par défaut
+डिफ़ॉल्ट
+デフォルト
+기본값
+Predeterminado
+
+Max FPS
+最高帧率
+Макс. FPS
+أقصى إطارات
+FPS max
+अधिकतम FPS
+最大 FPS
+최대 FPS
+FPS máx.
+
+Legacy 32-bit
+旧版 32 位
+Старые 32-бит
+قديم 32-بت
+32 bits hérité
+पुराना 32-बिट
+旧 32 ビット
+레거시 32비트
+32 bits heredado
+
+Debug HUD
+调试 HUD
+Отладочный HUD
+واجهة التصحيح
+HUD de débogage
+डीबग HUD
+デバッグ HUD
+디버그 HUD
+HUD de depuración
+
+Windows version
+Windows 版本
+Версия Windows
+إصدار Windows
+Version de Windows
+Windows संस्करण
+Windows バージョン
+Windows 버전
+Versión de Windows
+
+Reported to Windows installers and games
+向 Windows 安装程序和游戏报告的版本
+Сообщается установщикам и играм Windows
+يُعرض لمثبّتات وألعاب Windows
+Signalée aux installateurs et jeux Windows
+Windows इंस्टॉलर और गेम्स को बताया गया संस्करण
+Windows インストーラーとゲームに通知されます
+Windows 설치 프로그램 및 게임에 보고됩니다
+Informada a instaladores y juegos de Windows
+
+macOS Game Mode
+macOS 游戏模式
+Игровой режим macOS
+وضع الألعاب في macOS
+Mode Jeu macOS
+macOS गेम मोड
+macOS ゲームモード
+macOS 게임 모드
+Modo Juego de macOS
+
+Run through a Game Mode app wrapper for full-screen priority
+通过游戏模式应用包装运行以获得全屏优先级
+Запуск через обёртку игрового режима для приоритета в полном экране
+التشغيل عبر غلاف وضع الألعاب لأولوية ملء الشاشة
+Lancer via un conteneur Mode Jeu pour la priorité plein écran
+फ़ुल-स्क्रीन प्राथमिकता के लिए गेम मोड ऐप रैपर से चलाएँ
+フルスクリーン優先のためゲームモードラッパーで起動
+전체 화면 우선순위를 위해 게임 모드 앱 래퍼로 실행
+Ejecutar mediante un contenedor de Modo Juego para prioridad en pantalla completa
+
+Large address aware (32-bit)
+大地址感知 (32 位)
+Поддержка >2 ГБ ОЗУ (32-бит)
+دعم عناوين كبيرة (32-بت)
+Grandes adresses (32 bits)
+लार्ज एड्रेस अवेयर (32-बिट)
+ラージアドレス対応 (32 ビット)
+대용량 주소 지원 (32비트)
+Direcciones grandes (32 bits)
+
+Lets 32-bit WoW64 games use up to 4 GB of RAM
+允许 32 位 WoW64 游戏使用最高 4 GB 内存
+Позволяет 32-битным играм WoW64 использовать до 4 ГБ ОЗУ
+يسمح لألعاب WoW64 ذات 32-بت باستخدام حتى 4 غيغابايت ذاكرة
+Permet aux jeux WoW64 32 bits d'utiliser jusqu'à 4 Go de RAM
+32-बिट WoW64 गेम्स को 4 GB तक RAM उपयोग करने देता है
+32 ビット WoW64 ゲームで最大 4 GB RAM を利用可能
+32비트 WoW64 게임이 최대 4 GB RAM을 사용하도록 허용
+Permite que los juegos WoW64 de 32 bits usen hasta 4 GB de RAM
+
+Advertise AVX
+启用 AVX 声明
+Сообщать о AVX
+الإعلان عن AVX
+Annoncer AVX
+AVX घोषित करें
+AVX を通知
+AVX 알림
+Anunciar AVX
+
+Expose AVX and AVX2 instructions through Rosetta 2
+通过 Rosetta 2 向游戏公开 AVX 与 AVX2 指令
+Передавать инструкции AVX и AVX2 через Rosetta 2
+إظهار تعليمات AVX وAVX2 عبر Rosetta 2
+Exposer les instructions AVX et AVX2 via Rosetta 2
+Rosetta 2 के माध्यम से AVX और AVX2 निर्देश उपलब्ध कराएँ
+Rosetta 2 経由で AVX / AVX2 命令を公開
+Rosetta 2를 통해 AVX 및 AVX2 명령어 노출
+Exponer instrucciones AVX y AVX2 mediante Rosetta 2
+
+Graphics & MetalFX
+图形与 MetalFX
+Графика и MetalFX
+الرسومات وMetalFX
+Graphismes et MetalFX
+ग्राफ़िक्स और MetalFX
+グラフィックスと MetalFX
+그래픽 및 MetalFX
+Gráficos y MetalFX
+
+MetalFX upscaling
+MetalFX 超分
+Масштабирование MetalFX
+ترقية MetalFX
+Mise à l'échelle MetalFX
+MetalFX अपस्केलिंग
+MetalFX アップスケール
+MetalFX 업스케일링
+Escalado MetalFX
+
+Enable MetalFX inside D3DMetal
+在 D3DMetal 中启用 MetalFX
+Включить MetalFX внутри D3DMetal
+تفعيل MetalFX داخل D3DMetal
+Activer MetalFX dans D3DMetal
+D3DMetal के भीतर MetalFX सक्षम करें
+D3DMetal 内で MetalFX を有効化
+D3DMetal에서 MetalFX 활성화
+Activar MetalFX dentro de D3DMetal
+
+Hardware ray tracing (DXR)
+硬件光线追踪 (DXR)
+Аппаратная трассировка лучей (DXR)
+تتبع الأشعة بالعتاد (DXR)
+Ray tracing matériel (DXR)
+हार्डवेयर रे ट्रेसिंग (DXR)
+ハードウェア レイトレーシング (DXR)
+하드웨어 레이 트레이싱 (DXR)
+Trazado de rayos por hardware (DXR)
+
+Advertise DirectX Raytracing support on D3DMetal
+在 D3DMetal 上公开 DirectX 光线追踪支持
+Сообщать о поддержке DirectX Raytracing в D3DMetal
+إظهار دعم DirectX Raytracing على D3DMetal
+Annoncer la prise en charge DirectX Raytracing sur D3DMetal
+D3DMetal पर DirectX Raytracing समर्थन दिखाएँ
+D3DMetal で DirectX Raytracing 対応を通知
+D3DMetal에서 DirectX Raytracing 지원 알림
+Anunciar compatibilidad con DirectX Raytracing en D3DMetal
+
+Metal 4 backend
+Metal 4 后端
+Бэкенд Metal 4
+واجهة Metal 4
+Moteur Metal 4
+Metal 4 बैकएंड
+Metal 4 バックエンド
+Metal 4 백엔드
+Backend Metal 4
+
+Enable D3DMetal Metal 4 path on macOS 26+
+在 macOS 26+ 上启用 D3DMetal 的 Metal 4 路径
+Включить путь Metal 4 в D3DMetal на macOS 26+
+تفعيل مسار Metal 4 في D3DMetal على macOS 26+
+Activer le chemin Metal 4 de D3DMetal sur macOS 26+
+macOS 26+ पर D3DMetal का Metal 4 पथ चालू करें
+macOS 26 以降で D3DMetal の Metal 4 パスを有効化
+macOS 26+에서 D3DMetal의 Metal 4 경로 활성화
+Activar la ruta Metal 4 de D3DMetal en macOS 26+
+
+Show Apple Metal performance HUD and D3DMetal stats
+显示 Apple Metal 性能浮窗和 D3DMetal 统计
+Показывать HUD производительности Apple Metal и статистику D3DMetal
+عرض لوحة أداء Apple Metal وإحصاءات D3DMetal
+Afficher le HUD Apple Metal et les statistiques D3DMetal
+Apple Metal प्रदर्शन HUD और D3DMetal आँकड़े दिखाएँ
+Apple Metal パフォーマンス HUD と D3DMetal 統計を表示
+Apple Metal 성능 HUD 및 D3DMetal 통계 표시
+Mostrar el HUD de rendimiento de Apple Metal y estadísticas de D3DMetal
+
+Frame rate limit
+帧率上限
+Лимит кадров
+حد معدل الإطارات
+Limite d'images
+फ़्रेम दर सीमा
+フレームレート上限
+프레임 레이트 제한
+Límite de fotogramas
+
+Cap D3DMetal frame rate (0 for unlimited)
+限制 D3DMetal 帧率（0 为无限制）
+Ограничить частоту кадров D3DMetal (0 — без лимита)
+تحديد معدل إطارات D3DMetal (0 بلا حد)
+Limiter les images D3DMetal (0 = illimité)
+D3DMetal फ़्रेम दर सीमित करें (असीमित के लिए 0)
+D3DMetal のフレームレートを制限（0 で無制限）
+D3DMetal 프레임 레이트 제한 (0은 무제한)
+Limitar FPS de D3DMetal (0 para ilimitado)
+
+Unlimited
+无限制
+Без лимита
+بلا حد
+Illimité
+असीमित
+無制限
+무제한
+Ilimitado
+
+D3D12 fallback stub
+D3D12 回退存根
+Заглушка отката D3D12
+مؤقت تراجع D3D12
+Stub de repli D3D12
+D3D12 फ़ॉलबैक स्टब
+D3D12 フォールバックスタブ
+D3D12 폴백 스텁
+Stub de respaldo D3D12
+
+Report D3D12 unsupported so games fall back to D3D11
+报告不支持 D3D12，使游戏回退到 D3D11
+Сообщать об отсутствии D3D12 для перехода игр на D3D11
+الإبلاغ بعدم دعم D3D12 لتنتقل الألعاب إلى D3D11
+Signaler D3D12 non pris en charge pour revenir à D3D11
+D3D12 असमर्थित दिखाएँ ताकि गेम्स D3D11 पर चलें
+D3D12 非対応を返して D3D11 にフォールバック
+D3D12 미지원으로 보고하여 D3D11로 폴백
+Informar que D3D12 no está disponible para usar D3D11
+
+Display & Compatibility
+显示与兼容性
+Экран и совместимость
+العرض والتوافق
+Affichage et compatibilité
+डिस्प्ले और अनुकूलता
+表示と互換性
+디스플레이 및 호환성
+Pantalla y compatibilidad
+
+Retina DPI
+Retina DPI
+Масштаб Retina DPI
+كثافة Retina DPI
+DPI Retina
+Retina DPI
+Retina DPI
+Retina DPI
+DPI Retina
+
+Set Windows text and UI scaling inside this bottle
+设置此容器内的 Windows 文本与界面缩放
+Задать масштаб текста и интерфейса Windows в контейнере
+تعيين مقياس النصوص والواجهة داخل الحاوية
+Régler l'échelle du texte et de l'interface Windows
+इस बॉटल में Windows टेक्स्ट और UI स्केलिंग सेट करें
+ボトル内の Windows テキストと UI 倍率を設定
+이 보틀의 Windows 텍스트 및 UI 배율 설정
+Ajustar la escala de texto e interfaz de Windows
+
+Virtual desktop
+虚拟桌面
+Виртуальный рабочий стол
+سطح مكتب افتراضي
+Bureau virtuel
+वर्चुअल डेस्कटॉप
+仮想デスクトップ
+가상 데스크톱
+Escritorio virtual
+
+Run Windows inside a fixed-size window
+在固定尺寸窗口中运行 Windows
+Запускать Windows в окне фиксированного размера
+تشغيل Windows داخل نافذة بحجم ثابت
+Exécuter Windows dans une fenêtre de taille fixe
+निश्चित आकार की विंडो में Windows चलाएँ
+固定サイズのウィンドウ内で Windows を実行
+고정 크기 창 안에서 Windows 실행
+Ejecutar Windows en una ventana de tamaño fijo
+
+Hide Wine exports
+隐藏 Wine 导出
+Скрывать экспорты Wine
+إخفاء صادرات Wine
+Masquer les exports Wine
+Wine एक्सपोर्ट छिपाएँ
+Wine エクスポートを隠す
+Wine 내보내기 숨기기
+Ocultar exportaciones de Wine
+
+Hide Wine helper exports from compatibility checks
+在兼容性检测中隐藏 Wine 辅助导出
+Скрывать вспомогательные экспорты Wine от проверок
+إخفاء صادرات Wine المساعدة من فحوص التوافق
+Masquer les exports d'aide Wine lors des vérifications
+अनुकूलता जाँच से Wine सहायक एक्सपोर्ट छिपाएँ
+互換性チェックから Wine の補助エクスポートを隠す
+호환성 검사에서 Wine 보조 내보내기 숨기기
+Ocultar exportaciones auxiliares de Wine en comprobaciones
+
+DLSS signature redirect
+DLSS 签名重定向
+Перенаправление подписи DLSS
+إعادة توجيه توقيع DLSS
+Redirection de signature DLSS
+DLSS हस्ताक्षर पुनर्निर्देशन
+DLSS 署名リダイレクト
+DLSS 서명 리디렉션
+Redirección de firma DLSS
+
+Allow MetalFX upscaling checks on D3DMetal
+允许在 D3DMetal 上通过 MetalFX 超分检查
+Разрешить проверки MetalFX на D3DMetal
+السماح بفحوص ترقية MetalFX على D3DMetal
+Autoriser les vérifications MetalFX sur D3DMetal
+D3DMetal पर MetalFX अपस्केलिंग जाँच की अनुमति दें
+D3DMetal 上の MetalFX アップスケール検証を許可
+D3DMetal에서 MetalFX 업스케일링 검사 허용
+Permitir comprobaciones de escalado MetalFX en D3DMetal
+
+DLL overrides
+DLL 覆盖
+Переопределения DLL
+تجاوزات DLL
+Substitutions DLL
+DLL ओवरराइड
+DLL オーバーライド
+DLL 재정의
+Anulaciones DLL
+
+Extra WINEDLLOVERRIDES entries (e.g. dinput8=n,b)
+额外的 WINEDLLOVERRIDES 条目（例如 dinput8=n,b）
+Дополнительные записи WINEDLLOVERRIDES (например dinput8=n,b)
+مدخلات WINEDLLOVERRIDES إضافية (مثل dinput8=n,b)
+Entrées WINEDLLOVERRIDES supplémentaires (ex. dinput8=n,b)
+अतिरिक्त WINEDLLOVERRIDES प्रविष्टियाँ (उदा. dinput8=n,b)
+追加の WINEDLLOVERRIDES 指定（例: dinput8=n,b）
+추가 WINEDLLOVERRIDES 항목 (예: dinput8=n,b)
+Entradas adicionales de WINEDLLOVERRIDES (ej. dinput8=n,b)
+
+Tools & Diagnostics
+工具与诊断
+Инструменты и диагностика
+الأدوات والتشخيص
+Outils et diagnostics
+टूल और डायग्नोस्टिक्स
+ツールと診断
+도구 및 진단
+Herramientas y diagnósticos
+
+Windows tools
+Windows 工具
+Инструменты Windows
+أدوات Windows
+Outils Windows
+Windows टूल
+Windows ツール
+Windows 도구
+Herramientas de Windows
+
+Launch built-in utilities inside this bottle
+在此容器内启动内置工具
+Запустить встроенные утилиты в этом контейнере
+تشغيل الأدوات المدمجة داخل هذه الحاوية
+Lancer les utilitaires intégrés dans cette bouteille
+इस बॉटल में अंतर्निर्मित टूल चलाएँ
+このボトル内で組み込みユーティリティを起動
+이 보틀에서 기본 유틸리티 실행
+Ejecutar utilidades integradas en esta botella
+
+Maintenance
+维护
+Обслуживание
+الصيانة
+Maintenance
+रखरखाव
+メンテナンス
+유지보수
+Mantenimiento
+
+Refresh system files, run a one-off .exe, or inspect engine health
+刷新系统文件、临时运行 .exe 或检查引擎状态
+Обновить системные файлы, запустить .exe или проверить движок
+تحديث ملفات النظام أو تشغيل .exe مؤقتاً أو فحص المحرك
+Actualiser les fichiers système, lancer un .exe ou inspecter le moteur
+सिस्टम फ़ाइलें ताज़ा करें, एक बार .exe चलाएँ या इंजन जाँचें
+システムファイル更新、一時的な .exe 実行、エンジン状態の確認
+시스템 파일 새로고침, 일회성 .exe 실행 또는 엔진 상태 확인
+Actualizar archivos del sistema, ejecutar un .exe o revisar el motor
+
+Run .exe…
+运行 .exe…
+Запустить .exe…
+تشغيل .exe…
+Lancer .exe…
+.exe चलाएँ…
+.exe を実行…
+.exe 실행…
+Ejecutar .exe…
+
+Stop Wine
+停止 Wine
+Остановить Wine
+إيقاف Wine
+Arrêter Wine
+Wine बंद करें
+Wine を停止
+Wine 중지
+Detener Wine
+
+Diagnostics
+诊断
+Диагностика
+التشخيص
+Diagnostics
+डायग्नोस्टिक्स
+診断
+진단
+Diagnósticos
+
+Last Log
+最近日志
+Последний журнал
+آخر سجل
+Dernier journal
+अंतिम लॉग
+最新ログ
+최근 로그
+Último registro
+
+Args
+参数
+Аргументы
+المعاملات
+Arguments
+तर्क
+引数
+인수
+Argumentos
+
+Export .app
+导出 .app
+Экспорт .app
+تصدير .app
+Exporter .app
+.app निर्यात करें
+.app を書き出し
+.app 내보내기
+Exportar .app
+
+Copy Report
+复制报告
+Копировать отчёт
+نسخ التقرير
+Copier le rapport
+रिपोर्ट कॉपी करें
+レポートをコピー
+보고서 복사
+Copiar informe
+
+Launch arguments passed to this program (e.g. -dx11 -windowed).
+传递给此程序的启动参数（例如 -dx11 -windowed）。
+Аргументы запуска программы (например -dx11 -windowed).
+معاملات التشغيل المُمرّرة لهذا البرنامج (مثل -dx11 -windowed).
+Arguments passés à ce programme (ex. -dx11 -windowed).
+इस प्रोग्राम को दिए जाने वाले लॉन्च तर्क (उदा. -dx11 -windowed)।
+このプログラムに渡す起動引数（例: -dx11 -windowed）。
+이 프로그램에 전달할 실행 인수 (예: -dx11 -windowed).
+Argumentos de inicio enviados a este programa (ej. -dx11 -windowed).
+
+You can choose any 32-bit or 64-bit Windows .exe, or a whole game folder.
+你可以选择任意受支持的 32 位或 64 位 Windows .exe，或整个游戏文件夹。
+Можно выбрать любой 32- или 64-битный Windows .exe или всю папку с игрой.
+يمكنك اختيار أي ملف .exe لنظام Windows بمعمارية 32 أو 64 بت أو مجلد اللعبة بالكامل.
+Vous pouvez choisir n’importe quel .exe Windows 32 ou 64 bits, ou le dossier entier du jeu.
+आप कोई भी 32-बिट या 64-बिट Windows .exe या पूरा गेम फ़ोल्डर चुन सकते हैं।
+32 ビットまたは 64 ビットの Windows .exe、またはゲームフォルダ全体を選択できます。
+32비트 또는 64비트 Windows .exe 또는 전체 게임 폴더를 선택할 수 있습니다.
+Puedes elegir cualquier .exe de Windows de 32 o 64 bits, o una carpeta de juego completa.
+
+Display aspect / ultrawide
+显示比例 / 超宽屏
+Соотношение сторон / ультраширокий
+نسبة العرض / شاشة عريضة
+Format d’affichage / ultra-large
+डिस्प्ले अनुपात / अल्ट्रावाइड
+画面比率 / ウルトラワイド
+화면 비율 / 울트라와이드
+Relación de aspecto / ultraancho
+
+Use 16:10 on MacBook screens or 21:9 on ultrawide monitors
+在 MacBook 屏幕使用 16:10，在超宽屏使用 21:9
+Используйте 16:10 на MacBook или 21:9 на ультрашироких мониторах
+استخدم 16:10 لشاشات MacBook أو 21:9 للشاشات العريضة
+Utiliser 16:10 sur MacBook ou 21:9 sur écran ultra-large
+MacBook स्क्रीन पर 16:10 या अल्ट्रावाइड मॉनिटर पर 21:9 उपयोग करें
+MacBook 画面では 16:10、ウルトラワイドでは 21:9 を使用
+MacBook 화면에서는 16:10, 울트라와이드에서는 21:9 사용
+Usa 16:10 en MacBook o 21:9 en monitores ultraanchos
+
+Scenery flicker fix
+远景闪烁修复
+Исправление мерцания вдали
+إصلاح وميض المشاهد البعيدة
+Correction du scintillement lointain
+दूर के दृश्यों की झिलमिलाहट सुधारें
+遠景のちらつき修正
+원경 깜빡임 수정
+Corrección de parpadeo lejano
+
+Stops distant trees and buildings from blinking on M3/M4 Macs (may lower FPS)
+防止 M3/M4 Mac 上远处树木和建筑闪烁（可能降低帧率）
+Убирает мерцание деревьев и зданий вдалеке на M3/M4 (может снизить FPS)
+يمنع وميض الأشجار والمباني البعيدة على M3/M4 (قد يخفض الإطارات)
+Empêche les arbres et bâtiments lointains de clignoter sur M3/M4 (peut baisser les FPS)
+M3/M4 Mac पर दूर के पेड़ों और इमारतों की झिलमिलाहट रोकता है (FPS कम हो सकता है)
+M3/M4 Mac で遠くの木や建物の点滅を防ぎます（FPS が下がる場合があります）
+M3/M4 Mac에서 먼 나무와 건물의 깜빡임을 방지합니다 (FPS가 낮아질 수 있음)
+Evita el parpadeo de árboles y edificios lejanos en M3/M4 (puede bajar los FPS)
+
+Brighter shadows
+提亮暗部阴影
+Светлее тени
+تفتيح الظلال الداكنة
+Ombres plus claires
+छाया उज्ज्वल करें
+影を明るくする
+어두운 그림자 밝게
+Sombras más claras
+
+Lifts very dark indoor and night shadows without changing highlights
+提亮过暗的室内与夜晚阴影，不影响高光
+Осветляет очень тёмные тени в помещениях и ночью без изменения светов
+يرفع الظلال الداكنة داخل المباني وليلاً دون تغيير الإضاءة الساطعة
+Éclaircit les ombres très sombres en intérieur et de nuit sans altérer les hautes lumières
+हाइलाइट्स बदले बिना बहुत गहरी अंदरूनी और रात की छाया को हल्का करता है
+ハイライトを変えずに暗い室内や夜の影を持ち上げます
+밝은 부분을 유지하면서 매우 어두운 실내 및 밤 그림자를 밝게 합니다
+Aclara las sombras muy oscuras interiores y nocturnas sin afectar las luces
+
+External drive · Internal SSD or fast NVMe recommended
+外置硬盘 · 建议使用内置 SSD 或高速 NVMe
+Внешний диск · рекомендуется внутренний SSD или быстрый NVMe
+قرص خارجي · يُنصح بقرص SSD داخلي أو NVMe سريع
+Disque externe · SSD interne ou NVMe rapide recommandé
+बाहरी ड्राइव · आंतरिक SSD या तेज़ NVMe अनुशंसित
+外付けドライブ · 内蔵 SSD または高速 NVMe を推奨
+외장 드라이브 · 내장 SSD 또는 빠른 NVMe 권장
+Unidad externa · se recomienda SSD interno o NVMe rápido
+
+Internal SSD
+内置 SSD
+Внутренний SSD
+SSD داخلي
+SSD interne
+आंतरिक SSD
+内蔵 SSD
+내장 SSD
+SSD interno
+
+Kept in ~/Library/Application Support/Silvex.
+保存在 ~/Library/Application Support/Silvex。
+Хранится в ~/Library/Application Support/Silvex.
+محفوظة في ~/Library/Application Support/Silvex.
+Conservé dans ~/Library/Application Support/Silvex.
+~/Library/Application Support/Silvex में सहेजा गया।
+~/Library/Application Support/Silvex に保存されます。
+~/Library/Application Support/Silvex에 저장됩니다.
+Guardado en ~/Library/Application Support/Silvex.
+
+GitHub
+GitHub
+GitHub
+GitHub
+GitHub
+GitHub
+GitHub
+GitHub
+GitHub
+
+Console Game
+主机游戏
+Консольная игра
+لعبة جهاز منزلي
+Jeu console
+कंसोल गेम
+コンソールゲーム
+콘솔 게임
+Juego de consola
+
+Windows Game
+Windows 游戏
+Игра Windows
+لعبة Windows
+Jeu Windows
+Windows गेम
+Windows ゲーム
+Windows 게임
+Juego de Windows
+
+Choose a console game folder or its main .exe.
+选择主机游戏文件夹或其主 .exe。
+Выберите папку консольной игры или её главный .exe.
+اختر مجلد لعبة الجهاز المنزلي أو ملف .exe الرئيسي.
+Choisissez le dossier du jeu console ou son .exe principal.
+कंसोल गेम फ़ोल्डर या उसकी मुख्य .exe चुनें।
+コンソールゲームのフォルダまたはメイン .exe を選択してください。
+콘솔 게임 폴더 또는 기본 .exe를 선택하세요.
+Elige la carpeta del juego de consola o su .exe principal.
+
+Choose any 32-bit or 64-bit Windows .exe for Bottles.
+为 Bottles 选择任意 32 位或 64 位 Windows .exe。
+Выберите любой 32- или 64-битный Windows .exe для Bottles.
+اختر أي ملف .exe لنظام Windows بمعمارية 32 أو 64 بت لـ Bottles.
+Choisissez n’importe quel .exe Windows 32 ou 64 bits pour Bottles.
+Bottles के लिए कोई भी 32-बिट या 64-बिट Windows .exe चुनें।
+Bottles 用の 32 ビットまたは 64 ビット Windows .exe を選択してください。
+Bottles용 32비트 또는 64비트 Windows .exe를 선택하세요.
+Elige cualquier .exe de Windows de 32 o 64 bits para Bottles.
+
+Open Bottles
+打开 Bottles
+Открыть Bottles
+فتح Bottles
+Ouvrir Bottles
+Bottles खोलें
+Bottles を開く
+Bottles 열기
+Abrir Bottles
+
+Change Game
+切换游戏
+Сменить игру
+تغيير اللعبة
+Changer de jeu
+गेम बदलें
+ゲームを変更
+게임 변경
+Cambiar juego
+
+Open Source
+开源许可
+Открытый исходный код
+مفتوح المصدر
+Code source ouvert
+ओपन सोर्स
+オープンソース
+오픈 소스
+Código abierto
+
+Licensed under GPL-3.0-or-later. Source code and issue tracker on GitHub.
+采用 GPL-3.0-or-later 许可，源代码与问题反馈托管于 GitHub。
+Лицензия GPL-3.0-or-later. Исходный код и трекер задач на GitHub.
+مرخصة تحت GPL-3.0-or-later. الشيفرة المصدرية ومتتبع المشكلات على GitHub.
+Sous licence GPL-3.0-or-later. Code source et suivi des problèmes sur GitHub.
+GPL-3.0-or-later के अंतर्गत लाइसेंस प्राप्त। स्रोत कोड और मुद्दे GitHub पर हैं।
+GPL-3.0-or-later ライセンス。ソースコードと Issue は GitHub で公開されています。
+GPL-3.0-or-later 라이선스. 소스 코드와 이슈 트래커는 GitHub에 있습니다.
+Con licencia GPL-3.0-or-later. Código fuente e incidencias en GitHub.

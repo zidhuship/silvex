@@ -5,6 +5,8 @@ Portions copyright (C) 2026 Raj Aryan (@rajaryan2204)
 Portions copyright (C) 2026 Texasforever48 (@Texasforever48), pull requests 10, 12, 13 and 16
 Portions copyright (C) 2026 SCP2609 (@SCP2609), engine settings from pull request 14
 Portions copyright (C) 2026 Matheus Lopes (@inolopesm), pull requests 17, 18 and 19
+Engine manifest v0 contract and Bottles architecture adapted from Highball
+https://github.com/gauthierpiarrette/highball (GPL-3.0)
 Portions copyright (C) 2026 WinMac contributors
 https://github.com/Dhwaj1108/WinMac-16GB (commit c5e5aa9)
 https://github.com/sahib453/WinMac (reverb code in Scripts/Patches/smooth.patch, commit f3376aa)
@@ -41,3 +43,28 @@ code is on https://github.com/zidhuship/silvex/releases.
 
 Apple's Game Porting Toolkit and games are not included. Silvex is not
 affiliated with any game developer, publisher or platform holder.
+
+Additional open-source references and adapted components
+--------------------------------------------------------
+- Whisky (https://github.com/frankea/Whisky, GPL-3.0) and winecx-gptk
+  (https://github.com/frankea/winecx-gptk): controller compatibility toggles,
+  D3DKMT scheduling priority stubs, macOS IP_RECVTOS/IP_RECVTTL translation,
+  msync dead-server exit, and Media Foundation shared transform sample fix.
+- Bridgeplay (https://github.com/raymondchins/Bridgeplay, GPL-3.0): zero-TCC
+  I/O Registry controller/USB-XInput detection, NGX signer redirect patch,
+  optional Wine export hiding patch, winebus mapping overflow fix, optional
+  x86_64 runtime shims (int2e-shim, d3d12-stub, nvapi-shim), and
+  Wine HID report truncation (upstream Wine commit 43761b4f by Sean Reid,
+  LGPL-2.1-or-later).
+- Obelisk and voile-lkd (https://github.com/Zagrios/Obelisk,
+  https://github.com/Zagrios/voile-lkd, GPL-3.0): compact UNIX-socket gamepad
+  protocol design.
+- Siliconium (https://github.com/sirdankdabs/siliconium, MIT): unified SDL2
+  HIDAPI controller defaults, Nintendo positional ABXY, __CX_UNIX_* user.reg
+  mirroring, batched UTF-16 WineBus registry setup, quarantine stripping,
+  Windows-safe path drive mapping, Input Monitoring check, WineBus async
+  vibration lock split, SDL analog axis coalescing, async XInput rumble thread,
+  NSActivityLatencyCritical, and SSE2 32-bit DirectSound FIR resampler.
+- CrossPuck (https://github.com/scryner/crosspuck, Apache-2.0): Steam Controller
+  and Puck VID/PID identity constants (0x28DE: 0x1302/0x1303/0x1304), report
+  framing, and duplicate virtual XInput suppression (0x05AC/0x0004).

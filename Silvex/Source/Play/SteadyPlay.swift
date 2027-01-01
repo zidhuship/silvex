@@ -152,8 +152,12 @@ struct SteadyPlay: Equatable {
         let losing = mean < goal * 0.9 && (slower.flatMap { ms in best.map { ms > $0 * 1.15 } } ?? false)
         let lost = mean < goal * 0.6
         let hotter = stuck.map { now.heat.rawValue > $0.heat || now.pressure > $0.pressure } ?? true
-        // One step lighter, then time to see what it did. Memory comes back slowly, so that one waits longer.
-        if level < Self.highest, sinceChange >= 25, (memoryLow && sinceChange >= 60) || (hot && !judging && hotter && (lost || losing)) {
+        // React promptly to active macOS memory pressure on 16 GB Macs instead of waiting a full minute while swapping.
+        // Severe pressure (active Jetsam warning + <5% free) steps down in 10 s; normal low memory waits 35 s to avoid double-stepping in one burst.
+        let severeMem = now.pressed && (now.free.map { $0 < 5 } ?? false)
+        let memWait = severeMem ? 10 : 35
+        // One step lighter, then time to see what it did. Memory pressure steps down quickly to prevent swap lockups.
+        if level < Self.highest, (memoryLow && sinceChange >= memWait) || (sinceChange >= 25 && hot && !judging && hotter && (lost || losing)) {
             let forHeat = !memoryLow
             change(to:level + 1)
             judging = forHeat

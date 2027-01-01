@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Carbon
 import Foundation
+import IOKit
+import IOKit.hid
 import Metal
 
 enum Output: Int, Codable, CaseIterable {
@@ -419,6 +421,14 @@ struct InputSettings: Codable {
     var zone = 15
     var gain = 100
     var sound = false // Kept to read 2.x libraries. The launcher always prioritizes audio.
+    // Unified engine controller & compatibility settings (all optional for backward-compatible Library.json).
+    var compatMode: Bool?          // Forces SDL_JOYSTICK_HIDAPI=0 when a pad misbehaves
+    var backgroundInput: Bool?     // Keeps controller input active when unfocused
+    var nintendoLabels: Bool?      // Uses printed Nintendo A/B & X/Y labels instead of positional ABXY
+    var hideDuplicateXInput: Bool? // Suppresses duplicate 0x05AC/0x0004 virtual XInput pad
+    var sdlReportMs: Int?          // Analog stick report coalescing interval in ms (0..16, default 4)
+    var ngxSigner: Bool?           // Enables NGX signature redirect for DLSS->MetalFX
+    var hideWineExports: Bool?     // Hides ntdll wine_* exports when a game disables features under Wine
     static func validated(_ value:String, _ alphabet:String) -> String {
         value.utf8.count == alphabet.utf8.count && value.utf8.sorted() == alphabet.utf8.sorted() ? value : alphabet
     }
@@ -428,14 +438,143 @@ struct InputSettings: Codable {
         return String(order)
     }
     var environment: [String:String] {
-        [
+        var env = [
             "SVX_PROMPTS":picture, "SILVEX_LAYOUT":(layout ?? .automatic).letters,
             "SVX_HOST_PADS":enabled ? "1":"0", "SVX_PAD_REARM":"1",
             "SVX_ONE_PAD":unified && enabled ? "1":"0", "SVX_PAD_RUMBLE":rumble && enabled ? "1":"0",
             "SVX_STICK_DEADZONE":String(Double(min(40,max(0,zone)))/100),
             "SILVEX_STICK":String(Double(min(200,max(50,gain)))/100),
-            "SILVEX_KEYS":Self.validated(keys,Self.keyboard), "SILVEX_BUTTONS":Self.validated(buttons,Self.pad)
+            "SILVEX_KEYS":Self.validated(keys,Self.keyboard), "SILVEX_BUTTONS":Self.validated(buttons,Self.pad),
+            "SVX_PAD_BACKGROUND":(backgroundInput ?? true) ? "1":"0",
+            "SVX_DISABLE_HIDAPI":(compatMode == true) ? "1":"0",
+            "SVX_NINTENDO_BUTTON_LABELS":(nintendoLabels == true) ? "1":"0",
+            "SVX_HIDE_DUPLICATE_XINPUT":(hideDuplicateXInput == true) ? "1":"0",
+            "SVX_SDL_REPORT_MS":String(min(16, max(0, sdlReportMs ?? 4)))
         ]
+        if ngxSigner == false { env["SVX_NGX_SIGNER"] = "0" }
+        if hideWineExports == false { env["SVX_HIDE_WINE_EXPORTS"] = "0" }
+        return env
+    }
+}
+
+/// Hardware controller summary read from the macOS I/O Registry without opening any device
+/// (zero Input Monitoring prompt).
+struct DetectedPad: Equatable, Identifiable {
+    enum Kind: String, Equatable {
+        case steamPuck = "Steam Controller Puck"
+        case steamController = "Steam Controller"
+        case xboxUSBXInput = "Xbox USB XInput"
+        case xbox = "Xbox"
+        case playStation = "PlayStation"
+        case nintendo = "Nintendo"
+        case generic = "Controller"
+    }
+    enum Transport: String, Equatable {
+        case usb = "USB"
+        case bluetooth = "Bluetooth"
+        case other = ""
+    }
+    let id: UInt64
+    let name: String
+    let vendor: Int
+    let product: Int
+    let kind: Kind
+    let transport: Transport
+    let usbXInput: Bool
+    var battery: Int?
+
+    var isValveSteamPad: Bool { kind == .steamPuck || kind == .steamController }
+    var needsInputMonitoring: Bool { transport == .bluetooth && !usbXInput }
+
+    static func classify(vendor: Int, product: Int, name: String, usbXInput: Bool) -> Kind {
+        if usbXInput { return .xboxUSBXInput }
+        if vendor == 0x28DE {
+            if product == 0x1304 { return .steamPuck }
+            if [0x1302, 0x1303, 0x1102, 0x1142].contains(product) { return .steamController }
+        }
+        if vendor == 0x054C { return .playStation }
+        if vendor == 0x057E { return .nintendo }
+        if vendor == 0x045E { return .xbox }
+        let lower = name.lowercased()
+        if lower.contains("dualsense") || lower.contains("dualshock") || lower.contains("ps4") || lower.contains("ps5") {
+            return .playStation
+        }
+        if lower.contains("xbox") { return .xbox }
+        if lower.contains("switch") || lower.contains("joy-con") || lower.contains("gamecube") { return .nintendo }
+        if lower.contains("steam controller") { return .steamController }
+        return .generic
+    }
+
+    static func isGamepadUsage(page: Int?, usage: Int?) -> Bool {
+        page == 1 && [4, 5, 8].contains(usage ?? 0)
+    }
+
+    static func isUSBXInput(interfaceClass: Int?, subclass: Int?, protocol proto: Int?) -> Bool {
+        interfaceClass == 0xFF && ((subclass == 0x5D && proto == 0x01) || (subclass == 0x47 && proto == 0xD0))
+    }
+
+    static func scanIOKit() -> [DetectedPad] {
+        var found = [DetectedPad]()
+        var seen = Set<UInt64>()
+        func intProp(_ e: io_registry_entry_t, _ k: String) -> Int? {
+            IORegistryEntryCreateCFProperty(e, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int
+        }
+        func strProp(_ e: io_registry_entry_t, _ k: String) -> String? {
+            (IORegistryEntryCreateCFProperty(e, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String)
+                .flatMap { $0.isEmpty ? nil : $0 }
+        }
+        func entryID(_ e: io_registry_entry_t) -> UInt64 {
+            var id: UInt64 = 0
+            IORegistryEntryGetRegistryEntryID(e, &id)
+            return id
+        }
+        func walk(_ cls: String, _ body: (io_service_t) -> Void) {
+            var it: io_iterator_t = 0
+            guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(cls), &it) == KERN_SUCCESS else { return }
+            defer { IOObjectRelease(it) }
+            while case let svc = IOIteratorNext(it), svc != 0 {
+                body(svc)
+                IOObjectRelease(svc)
+            }
+        }
+        walk("IOHIDDevice") { svc in
+            let vid = intProp(svc, "VendorID") ?? 0
+            let pid = intProp(svc, "ProductID") ?? 0
+            let pairs = IORegistryEntryCreateCFProperty(svc, "DeviceUsagePairs" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? [[String: Int]] ?? []
+            let isSteam = vid == 0x28DE && [0x1302, 0x1303, 0x1304, 0x1102, 0x1142].contains(pid)
+            let isPad = isSteam
+                || isGamepadUsage(page: intProp(svc, "PrimaryUsagePage"), usage: intProp(svc, "PrimaryUsage"))
+                || pairs.contains { isGamepadUsage(page: $0["DeviceUsagePage"], usage: $0["DeviceUsage"]) }
+            guard isPad else { return }
+            let id = entryID(svc)
+            guard seen.insert(id).inserted else { return }
+            let name = strProp(svc, "Product") ?? "Controller"
+            let rawBus = (strProp(svc, "Transport") ?? "").lowercased()
+            let transport: Transport = rawBus.hasPrefix("bluetooth") ? .bluetooth : rawBus == "usb" ? .usb : .other
+            let kind = classify(vendor: vid, product: pid, name: name, usbXInput: false)
+            found.append(DetectedPad(id: id, name: name, vendor: vid, product: pid, kind: kind, transport: transport, usbXInput: false))
+        }
+        walk("IOUSBHostInterface") { svc in
+            guard isUSBXInput(interfaceClass: intProp(svc, "bInterfaceClass"),
+                              subclass: intProp(svc, "bInterfaceSubClass"),
+                              protocol: intProp(svc, "bInterfaceProtocol")) else { return }
+            var parent: io_registry_entry_t = 0
+            let hasParent = IORegistryEntryGetParentEntry(svc, kIOServicePlane, &parent) == KERN_SUCCESS && parent != 0
+            defer { if hasParent { IOObjectRelease(parent) } }
+            let src = hasParent ? parent : svc
+            let id = entryID(src)
+            guard seen.insert(id).inserted else { return }
+            let vid = intProp(src, "idVendor") ?? 0
+            let pid = intProp(src, "idProduct") ?? 0
+            let name = strProp(src, "USB Product Name") ?? strProp(src, "kUSBProductString") ?? "Xbox USB Controller"
+            found.append(DetectedPad(id: id, name: name, vendor: vid, product: pid, kind: .xboxUSBXInput, transport: .usb, usbXInput: true))
+        }
+        return found
+    }
+
+    static var inputMonitoringGranted: Bool {
+        IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
     }
 }
 

@@ -42,8 +42,8 @@ struct SetupPage: View {
                 }.disabled(store.locked)
                 Heading("Game and saves","externaldrive.fill")
             }
-            entry(store.game?.name ?? "Local game",linked ? "Linked game from an unverified source" :
-                (store.game?.path ?? "Choose your own game folder or .exe.")) {
+            entry("Console Game",linked ? "Linked game from an unverified source" :
+                (store.game?.path ?? "Choose a console game folder or its main .exe.")) {
                 if linked {
                     Text(tr:"Ask first").font(.system(size:12)).foregroundStyle(Color.soft); Toggle(tr("Ask before play"),isOn:Binding(
                         get:{ store.game?.directPlay != true },
@@ -53,9 +53,14 @@ struct SetupPage: View {
                 }
                 if store.game != nil { Button(tr("Rename")) { store.rename() } }
                 if store.game != nil && !linked { Button(tr("Locate…")) { store.locate() }; Button(tr("Remove")) { store.remove() } }
-                Button(tr("Add Game")) { store.add() }
+                Button(tr("Console Game")) { store.addConsoleGame() }
             }.disabled(store.locked)
-            entry("Saves",store.game == nil ? "You do not need any saves to play." : modern ? (store.hasSaves ? "Kept by Silvex for every game." : "None yet. The game makes its first save as you play.") : saves.isEmpty ? "You can play without choosing one. It is only for backups." : saves) {
+            let winCount = store.allWindowsGames.count
+            entry("Windows Game",winCount == 0 ? "Choose any 32-bit or 64-bit Windows .exe for Bottles." : "\(winCount) added in Bottles") {
+                if winCount > 0 { Button(tr("Open Bottles")) { store.page = .bottles } }
+                Button(tr("Windows Game")) { store.addWindowsGame() }
+            }.disabled(store.locked)
+            entry("Saves",store.game == nil ? "You do not need any saves to play." : modern ? (store.hasSaves ? "Kept in ~/Library/Application Support/Silvex." : "None yet. The game makes its first save as you play.") : saves.isEmpty ? "You can play without choosing one. It is only for backups." : saves) {
                 if modern ? store.game != nil : !saves.isEmpty {
                     Text(tr:"Back up before playing").font(.system(size:12)).foregroundStyle(Color.soft); Toggle(tr("Before play"),isOn:Binding(get:{store.game?.automaticBackup == true},
                          set:{flag in store.library.edit { $0.automaticBackup = flag }})).toggleStyle(.switch)
@@ -72,10 +77,17 @@ struct SetupPage: View {
                 Button(tr("Choose…")) { store.openSpace() }
             }.disabled(store.locked)
             Heading("About","info.circle.fill")
+            Row(title:"About Silvex",detail:"\(Hardware.chip) · \(Hardware.memory) GB · macOS \(EngineManifest.currentMacOS) · WoW64 i386 + x86_64 · Metal / D3DMetal") {
+                Button(tr("GitHub")) { Links.open(Links.project) }.glassButton()
+            }
             UpdateRow(store:store)
+            entry("Open Source","Licensed under GPL-3.0-or-later. Source code and issue tracker on GitHub.") {
+                Button(tr("GitHub")) { Links.open(Links.project) }
+            }
             entry("Setup guide","Requirements, game compatibility and troubleshooting.") {
                 Button(tr("Run Setup Again")) { store.openGuide() }.disabled(store.locked)
                 Button(tr("Open Guide")) { Links.open(Links.guide) }
+                Button(tr("GitHub")) { Links.open(Links.project) }
             }
             entry("Help","Ask questions in the Silvex group on Telegram.") {
                 Button { Links.open(Links.help) } label: { HStack(spacing:6) { TelegramMark(size:15); Text(tr:"Get Help") } }

@@ -6,12 +6,29 @@ import Combine
 // Observe only while this view is visible. Wine owns the gameplay input path.
 @MainActor final class PadMonitor: ObservableObject {
     @Published var connected = [String]()
+    @Published var hardware = [DetectedPad]()
+    @Published var needsInputAccess = false
     @Published var active = ""
     func scan() {
         let pads = GCController.controllers()
-        let names = pads.map { pad -> String in
+        var names = pads.map { pad -> String in
             let name = pad.vendorName ?? pad.productCategory
-            return pad.extendedGamepad == nil ? name + " · limited" : name
+            let battery = pad.battery.map { b -> String in
+                b.batteryLevel >= 0 ? " · \(Int(round(b.batteryLevel * 100)))%" : ""
+            } ?? ""
+            let suffix = pad.extendedGamepad == nil ? " · limited" : ""
+            return name + battery + suffix
+        }
+        let hw = DetectedPad.scanIOKit()
+        if hw != hardware { hardware = hw }
+        let needsAccess = hw.contains { $0.needsInputMonitoring || $0.isValveSteamPad } && !DetectedPad.inputMonitoringGranted
+        if needsAccess != needsInputAccess { needsInputAccess = needsAccess }
+        for pad in hw where names.isEmpty || pad.isValveSteamPad || pad.usbXInput {
+            let tag = pad.transport.rawValue.isEmpty ? pad.kind.rawValue : "\(pad.kind.rawValue) · \(pad.transport.rawValue)"
+            let label = "\(pad.name) (\(tag))"
+            if !names.contains(where: { $0.localizedCaseInsensitiveContains(pad.name) }) {
+                names.append(label)
+            }
         }
         if names != connected { connected = names }
         let inputs = pads.compactMap(\.extendedGamepad).flatMap { pad -> [String] in
@@ -40,9 +57,15 @@ struct ControllerPanel: View {
                 VStack(alignment:.leading,spacing:4) {
                     Text(tr:monitor.connected.isEmpty ? "Connect a controller" : monitor.connected.joined(separator:", ")).font(.system(size:20,weight:.semibold)).lineLimit(1)
                     Text(tr:monitor.connected.isEmpty ? "Pair your controller over Bluetooth, or plug it in."
+                         : monitor.needsInputAccess ? "Allow Input Monitoring for Bluetooth and Steam controllers."
                          : monitor.active.isEmpty ? "Press a button to test it." : monitor.active).font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(1)
                 }
                 Spacer()
+                if monitor.needsInputAccess {
+                    Button(tr("Input Monitoring")) {
+                        if let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") { NSWorkspace.shared.open(url) }
+                    }.glassButton()
+                }
                 Button(tr("Open Bluetooth")) {
                     if let url = URL(string:"x-apple.systempreferences:com.apple.BluetoothSettings") { NSWorkspace.shared.open(url) }
                 }.glassButton()
@@ -57,6 +80,18 @@ struct ControllerPanel: View {
                         GlassPicker(choices:InputSettings.pictures,selected:Binding(get:{ store.library.input.picture },set:{ store.library.input.prompts = $0 == "auto" ? nil : $0 }),height:32,size:13)
                     }.disabled(!store.library.input.enabled)
                 }
+                Row(title:"Background input",detail:"Keep controllers working when the window loses focus") {
+                    Toggle(tr("Background input"),isOn:Binding(get:{ store.library.input.backgroundInput ?? true },set:{ store.library.input.backgroundInput = $0 })).toggleStyle(.switch)
+                }.disabled(!store.library.input.enabled)
+                Row(title:"Nintendo button labels",detail:"Use printed A, B, X and Y instead of Xbox positions") {
+                    Toggle(tr("Nintendo button labels"),isOn:Binding(get:{ store.library.input.nintendoLabels == true },set:{ store.library.input.nintendoLabels = $0 })).toggleStyle(.switch)
+                }.disabled(!store.library.input.enabled)
+                Row(title:"Compatibility mode",detail:"Use alternate input backend if a controller is not detected") {
+                    Toggle(tr("Compatibility mode"),isOn:Binding(get:{ store.library.input.compatMode == true },set:{ store.library.input.compatMode = $0 })).toggleStyle(.switch)
+                }.disabled(!store.library.input.enabled)
+                Row(title:"Hide duplicate controller",detail:"Fix double input when using a Steam Controller bridge") {
+                    Toggle(tr("Hide duplicate controller"),isOn:Binding(get:{ store.library.input.hideDuplicateXInput == true },set:{ store.library.input.hideDuplicateXInput = $0 })).toggleStyle(.switch)
+                }.disabled(!store.library.input.enabled)
                 Heading("Sticks","l.joystick.fill")
                 Adjustment(name:"Dead zone",value:$store.library.input.zone,range:0...40,step:1)
                 if !store.modernEngine { Adjustment(name:"Right stick speed",value:$store.library.input.gain,range:50...200,step:5).disabled(!store.enhanced) }

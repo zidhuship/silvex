@@ -955,6 +955,30 @@ import Foundation
         precondition(input.environment["SVX_PROMPTS"] == "keyboard")
         let old = try JSONDecoder().decode(InputSettings.self,from:Data(#"{"keys":"WASDFGHQEUOVRCPIJKLBXY","buttons":"ABXYLR","enabled":true,"unified":false,"rumble":false,"zone":15,"gain":100,"sound":false}"#.utf8))
         precondition(old.picture == "auto")
+        precondition(old.environment["SVX_PAD_BACKGROUND"] == "1")
+        precondition(old.environment["SVX_DISABLE_HIDAPI"] == "0")
+        precondition(old.environment["SVX_NINTENDO_BUTTON_LABELS"] == "0")
+        precondition(old.environment["SVX_HIDE_DUPLICATE_XINPUT"] == "0")
+        precondition(old.environment["SVX_SDL_REPORT_MS"] == "4")
+        precondition(old.environment["SVX_NGX_SIGNER"] == nil && old.environment["SVX_HIDE_WINE_EXPORTS"] == nil)
+        var tuned = old
+        tuned.compatMode = true; tuned.backgroundInput = false; tuned.nintendoLabels = true
+        tuned.hideDuplicateXInput = true; tuned.sdlReportMs = 99; tuned.ngxSigner = false; tuned.hideWineExports = false
+        precondition(tuned.environment["SVX_DISABLE_HIDAPI"] == "1")
+        precondition(tuned.environment["SVX_PAD_BACKGROUND"] == "0")
+        precondition(tuned.environment["SVX_NINTENDO_BUTTON_LABELS"] == "1")
+        precondition(tuned.environment["SVX_HIDE_DUPLICATE_XINPUT"] == "1")
+        precondition(tuned.environment["SVX_SDL_REPORT_MS"] == "16")
+        precondition(tuned.environment["SVX_NGX_SIGNER"] == "0" && tuned.environment["SVX_HIDE_WINE_EXPORTS"] == "0")
+        precondition(DetectedPad.classify(vendor:0x28DE,product:0x1304,name:"Steam Controller Puck",usbXInput:false) == .steamPuck)
+        precondition(DetectedPad.classify(vendor:0x28DE,product:0x1303,name:"Steam Controller",usbXInput:false) == .steamController)
+        precondition(DetectedPad.classify(vendor:0x045E,product:0x0B22,name:"Xbox Elite 2",usbXInput:false) == .xbox)
+        precondition(DetectedPad.classify(vendor:0x054C,product:0x0CE6,name:"DualSense",usbXInput:false) == .playStation)
+        precondition(DetectedPad.classify(vendor:0x057E,product:0x2009,name:"Pro Controller",usbXInput:false) == .nintendo)
+        precondition(DetectedPad.classify(vendor:0x045E,product:0x028E,name:"Controller",usbXInput:true) == .xboxUSBXInput)
+        precondition(DetectedPad.isUSBXInput(interfaceClass:0xFF,subclass:0x5D,protocol:0x01))
+        precondition(DetectedPad.isUSBXInput(interfaceClass:0xFF,subclass:0x47,protocol:0xD0))
+        precondition(!DetectedPad.isUSBXInput(interfaceClass:0x03,subclass:0x00,protocol:0x00))
         print("PASS · button pictures follow the controller, settings of earlier versions open")
         let phrased = Phrases(try String(contentsOf:URL(fileURLWithPath:"Assets/Languages.txt"),encoding:.utf8))
         for layout in KeyLayout.allCases { precondition(layout.letters.sorted() == Array(KeyLayout.us),"\(layout)") }
@@ -1287,6 +1311,29 @@ import Foundation
         try program(["d3d12_xs.dll"]).write(to:main)
         let found = try GameFile.choose(exe)
         precondition(found.url.lastPathComponent == "main.exe")
+        // General 32-bit (i386 PE32) and 64-bit (x86_64 PE32+) executables are accepted by inspectWindowsPE, while DLLs/invalid headers are rejected.
+        func makePE(machine: Int, magic: Int, characteristics: Int) -> Data {
+            var data = Data(count:0x200)
+            func put(_ at: Int,_ value: Int,_ size: Int = 4) { for i in 0..<size { data[at+i] = UInt8((value >> (8*i)) & 255) } }
+            data[0] = 77; data[1] = 90; put(60,0x80)
+            data[0x80] = 80; data[0x81] = 69
+            put(0x84,machine,2); put(0x96,characteristics,2); put(0x98,magic,2)
+            return data
+        }
+        let pe32 = folder.appendingPathComponent("App32.exe"), pe64 = folder.appendingPathComponent("App64.exe")
+        let badDLL = folder.appendingPathComponent("Lib.exe"), badArm = folder.appendingPathComponent("Arm.exe")
+        try makePE(machine:0x014c,magic:0x010b,characteristics:0x0102).write(to:pe32)
+        try makePE(machine:0x8664,magic:0x020b,characteristics:0x0022).write(to:pe64)
+        try makePE(machine:0x8664,magic:0x020b,characteristics:0x2022).write(to:badDLL)
+        try makePE(machine:0xaa64,magic:0x020b,characteristics:0x0022).write(to:badArm)
+        let r32 = try GameFile.inspectWindowsPE(pe32), r64 = try GameFile.inspectWindowsPE(pe64)
+        precondition(!r32.is64Bit && r32.machine == 0x014c)
+        precondition(r64.is64Bit && r64.machine == 0x8664)
+        for bad in [badDLL, badArm] {
+            var rejected = false
+            do { _ = try GameFile.inspectWindowsPE(bad) } catch { rejected = true }
+            precondition(rejected, "Should reject \(bad.lastPathComponent)")
+        }
         print("PASS · a program for Windows PCs is refused, the game beside it found")
     }
     static func shareTests() throws {
@@ -1398,7 +1445,17 @@ import Foundation
         let simple = SteadyPlay(mode:.balanced,own:own,limit:15,fills:true,fanless:true,scaling:.linear)
         precondition(simple.lighterScaling == nil && !simple.file.contains("filter"))
         precondition((0...4).contains(Hardware.pressure()))
+        // Severe memory pressure (pressed + <5% free) steps down quickly on 16 GB Macs.
+        p = plan(); feed(&p, 15, 12, .nominal, free: 4, pressed: true)
+        precondition(p.memoryLow && p.level == 2, "Severe memory pressure should step down quickly: \(p.level)")
         precondition(plan().note.count <= 23 && p.note.count <= 23)
+        precondition(Check.drive(isInternal:true).level == .good)
+        precondition(Check.drive(isInternal:false).level == .note)
+        var compatOpts = Options()
+        compatOpts.flickerFix = true; compatOpts.brightShadows = true; compatOpts.customOutput = "2560x1080"
+        precondition(compatOpts.environment["SILVEX_FLICKER_FIX"] == "1")
+        precondition(compatOpts.environment["SILVEX_BRIGHT_SHADOWS"] == "1")
+        precondition(compatOpts.customOutput == "2560x1080")
         print("PASS · steady play: starts light without a fan, one step at a time, gives back, never above the player's own")
     }
     static func holds(_ fine: Bool,line: Int = #line) { precondition(fine,"line \(line)") }
@@ -1892,6 +1949,173 @@ import Foundation
         try guideTests()
         try activityTests()
         try earlierTests(root)
+        try storageTests(root)
         print("PASS · opening from Downloads or a translocated copy asks for a move to Applications")
+    }
+    static func storageTests(_ root: URL) throws {
+        let storageRoot = root.appendingPathComponent("bottles-storage-test", isDirectory: true)
+        let oldJSON = #"{"id":"11111111-1111-1111-1111-111111111111","name":"Legacy","engineID":"silvex-builtin","renderer":"wined3d","sync":"msync","env":{},"programs":[],"createdAt":0}"#
+        let decoded = try JSONDecoder().decode(Bottle.self, from: Data(oldJSON.utf8))
+        precondition(decoded.drives == nil)
+        // Reserved and invalid letters must be rejected.
+        for bad in ["A", "B", "C", "Z", "DD", "1", ""] {
+            var rejected = false
+            do { _ = try BottleStorage.validate(letter: bad, label: "Games", kind: .folder, sizeGB: 5, usedLetters: ["C", "Z"], hostFreeBytes: 20 * 1_073_741_824) }
+            catch { rejected = true }
+            precondition(rejected, "Should reject drive letter \(bad)")
+        }
+        // Oversized sparsebundle must be rejected (reserving 2 GB for macOS).
+        var overRejected = false
+        do { _ = try BottleStorage.validate(letter: "D", label: "Games", kind: .sparsebundle, sizeGB: 19, usedLetters: ["C", "Z"], hostFreeBytes: 20 * 1_073_741_824) }
+        catch { overRejected = true }
+        precondition(overRejected)
+        // Folder drive provisioning + dosdevices link + safe removal.
+        let prefix = BottleRunner.prefixURL(for: decoded, root: storageRoot)
+        let dDrive = try BottleStorage.provision(bottle: decoded, letter: "d", label: "Apps", kind: .folder, sizeGB: 5, root: storageRoot)
+        precondition(dDrive.normalizedLetter == "D" && FileManager.default.fileExists(atPath: dDrive.path))
+        let dLink = prefix.appendingPathComponent("dosdevices/d:")
+        precondition((try? FileManager.default.destinationOfSymbolicLink(atPath: dLink.path)) == dDrive.path)
+        precondition(BottleStorage.isOwned(drive: dDrive, bottleID: decoded.id, root: storageRoot))
+        try BottleStorage.remove(drive: dDrive, bottleID: decoded.id, in: prefix, deleteFiles: true, root: storageRoot)
+        precondition(!FileManager.default.fileExists(atPath: dDrive.path))
+        // Custom external folder must never be deleted even when deleteFiles is true.
+        let extParent = root.appendingPathComponent("external-games", isDirectory: true)
+        try FileManager.default.createDirectory(at: extParent, withIntermediateDirectories: true)
+        let fDrive = try BottleStorage.provision(bottle: decoded, letter: "F", label: "External", kind: .folder, sizeGB: 10, customParent: extParent, root: storageRoot)
+        precondition(!BottleStorage.isOwned(drive: fDrive, bottleID: decoded.id, root: storageRoot))
+        try BottleStorage.remove(drive: fDrive, bottleID: decoded.id, in: prefix, deleteFiles: true, root: storageRoot)
+        precondition(FileManager.default.fileExists(atPath: fDrive.path), "Custom folder must remain intact")
+        // Real 1 GB APFS sparsebundle create -> mount -> verify -> unmount -> ensureMounted -> remove.
+        let eDrive = try BottleStorage.provision(bottle: decoded, letter: "E", label: "Games", kind: .sparsebundle, sizeGB: 1, root: storageRoot)
+        precondition(BottleStorage.isMounted(drive: eDrive, bottleID: decoded.id, root: storageRoot))
+        let eLink = prefix.appendingPathComponent("dosdevices/e:")
+        precondition(FileManager.default.fileExists(atPath: eLink.path))
+        try BottleStorage.unmount(drive: eDrive, bottleID: decoded.id, root: storageRoot)
+        precondition(!BottleStorage.isMounted(drive: eDrive, bottleID: decoded.id, root: storageRoot))
+        try BottleStorage.ensureMounted(drives: [eDrive], bottleID: decoded.id, in: prefix, root: storageRoot)
+        precondition(BottleStorage.isMounted(drive: eDrive, bottleID: decoded.id, root: storageRoot))
+        try BottleStorage.remove(drive: eDrive, bottleID: decoded.id, in: prefix, deleteFiles: true, root: storageRoot)
+        precondition(!FileManager.default.fileExists(atPath: eDrive.path))
+        // Native WineBus user.reg __CX_UNIX_* sync test.
+        let regURL = prefix.appendingPathComponent("user.reg")
+        try FileManager.default.createDirectory(at: prefix, withIntermediateDirectories: true)
+        try "WINE REGISTRY Version 2\n\n[Environment] 1\n\"OLD\"=\"1\"\n".write(to: regURL, atomically: true, encoding: .utf8)
+        BottleRunner.syncWineBusUserReg(prefix: prefix, env: [
+            "SDL_JOYSTICK_HIDAPI_PS5": "1",
+            "SDL_GAMECONTROLLER_USE_BUTTON_LABELS": "0",
+            "SVX_SDL_REPORT_MS": "4"
+        ])
+        let regAfter = try String(contentsOf: regURL, encoding: .utf8)
+        precondition(regAfter.contains("\"__CX_UNIX_SDL_JOYSTICK_HIDAPI_PS5\"=\"1\""))
+        precondition(regAfter.contains("\"__CX_UNIX_SDL_GAMECONTROLLER_USE_BUTTON_LABELS\"=\"0\""))
+        precondition(regAfter.contains("\"__CX_UNIX_SVX_SDL_REPORT_MS\"=\"4\""))
+        // Opt-in runtime shim staging: replaces Wine builtin DLLs, preserves user DLLs, restores on disable.
+        let fakeEng = storageRoot.appendingPathComponent("fake-eng", isDirectory: true)
+        let wineWin64 = fakeEng.appendingPathComponent("target/wine-cx/lib/wine/x86_64-windows", isDirectory: true)
+        let int2eDir = fakeEng.appendingPathComponent("target/shims/int2e-shim", isDirectory: true)
+        let nvapiDir = fakeEng.appendingPathComponent("target/shims/nvapi-shim", isDirectory: true)
+        let sys32 = prefix.appendingPathComponent("drive_c/windows/system32", isDirectory: true)
+        for d in [wineWin64, int2eDir, nvapiDir, sys32] {
+            try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        }
+        var builtinBytes = Data(repeating: 0, count: 0x80)
+        builtinBytes.replaceSubrange(0x40..<0x50, with: Data("Wine builtin DLL".utf8))
+        let int2eBytes = Data("MZsilvex-int2e: shim".utf8)
+        let nvapiBytes = Data("MZSVX_NVAPI_DRIVER shim".utf8)
+        let userBytes = Data(repeating: 0x41, count: 0x80)
+        try builtinBytes.write(to: wineWin64.appendingPathComponent("version.dll"))
+        try builtinBytes.write(to: wineWin64.appendingPathComponent("nvapi64.dll"))
+        try int2eBytes.write(to: int2eDir.appendingPathComponent("version.dll"))
+        try nvapiBytes.write(to: nvapiDir.appendingPathComponent("nvapi64.dll"))
+        try builtinBytes.write(to: sys32.appendingPathComponent("version.dll"))
+        try builtinBytes.write(to: sys32.appendingPathComponent("nvapi64.dll"))
+        let manifest = EngineManifest(id: "fake", displayName: "Fake", arch: "x86_64", minMacOS: "14.0", components: [:])
+        let instEng = InstalledBottleEngine(manifest: manifest, root: fakeEng, isBuiltInSilvex: true)
+        var shimBottle = Bottle(name: "Shim", engineID: "fake", renderer: .d3dmetal, sync: .msync)
+        shimBottle.int2eShim = true
+        shimBottle.nvapiVersionShim = true
+        var shimEnv = [String: String]()
+        BottleRunner.stageOptionalShims(bottle: shimBottle, renderer: .d3dmetal, engine: instEng, prefix: prefix, env: &shimEnv)
+        let stagedVer = try Data(contentsOf: sys32.appendingPathComponent("version.dll"))
+        let stagedNv64 = try Data(contentsOf: sys32.appendingPathComponent("nvapi64.dll"))
+        let stagedNvAlias = try Data(contentsOf: sys32.appendingPathComponent("nvapi.dll"))
+        precondition(stagedVer == int2eBytes)
+        precondition(stagedNv64 == nvapiBytes)
+        precondition(stagedNvAlias == builtinBytes)
+        precondition(shimEnv["WINEDLLOVERRIDES"] == "version=n,b;nvapi64=n,b")
+        // Disabling restores builtin copies and removes our nvapi.dll alias.
+        shimBottle.int2eShim = false
+        shimBottle.nvapiVersionShim = false
+        shimEnv = [:]
+        BottleRunner.stageOptionalShims(bottle: shimBottle, renderer: .d3dmetal, engine: instEng, prefix: prefix, env: &shimEnv)
+        let restoredVer = try Data(contentsOf: sys32.appendingPathComponent("version.dll"))
+        let restoredNv64 = try Data(contentsOf: sys32.appendingPathComponent("nvapi64.dll"))
+        precondition(restoredVer == builtinBytes)
+        precondition(restoredNv64 == builtinBytes)
+        precondition(!FileManager.default.fileExists(atPath: sys32.appendingPathComponent("nvapi.dll").path))
+        precondition(shimEnv["WINEDLLOVERRIDES"] == nil)
+        // A user-supplied version.dll is never overwritten and does not get forced native override.
+        try userBytes.write(to: sys32.appendingPathComponent("version.dll"))
+        shimBottle.int2eShim = true
+        BottleRunner.stageOptionalShims(bottle: shimBottle, renderer: .d3dmetal, engine: instEng, prefix: prefix, env: &shimEnv)
+        let preservedVer = try Data(contentsOf: sys32.appendingPathComponent("version.dll"))
+        precondition(preservedVer == userBytes)
+        precondition(shimEnv["WINEDLLOVERRIDES"] == nil)
+        // D3D12 fallback stub staging + restore + DLL override merging + virtual desktop + preset + Game Mode wrapper.
+        let d12Dir = fakeEng.appendingPathComponent("target/shims/d3d12-stub", isDirectory: true)
+        try FileManager.default.createDirectory(at: d12Dir, withIntermediateDirectories: true)
+        let d12Bytes = Data("MZsilvex-d3d12-stub".utf8)
+        try d12Bytes.write(to: d12Dir.appendingPathComponent("d3d12.dll"))
+        try builtinBytes.write(to: wineWin64.appendingPathComponent("d3d12.dll"))
+        try builtinBytes.write(to: sys32.appendingPathComponent("d3d12.dll"))
+        var advBottle = Bottle(name: "Adv Test", engineID: "fake", renderer: .d3dmetal, sync: .msync)
+        advBottle.applyPreset(.maxFPS, availableRenderers: [.d3dmetal, .wined3d])
+        precondition(advBottle.metalFX == true && advBottle.metal4 == true && advBottle.gameMode == true && advBottle.nvapiVersionShim == true)
+        advBottle.d3d12Stub = true
+        advBottle.virtualDesktop = "1280x720"
+        advBottle.maxFPS = 120
+        advBottle.dxr = true
+        advBottle.metalHUD = true
+        advBottle.dllOverrides = "dinput8=n,b;version=b"
+        var d12Env = ["WINEDLLOVERRIDES": "mscoree,mshtml="]
+        BottleRunner.stageOptionalShims(bottle: advBottle, renderer: .d3dmetal, engine: instEng, prefix: prefix, env: &d12Env)
+        let stagedD12 = try Data(contentsOf: sys32.appendingPathComponent("d3d12.dll"))
+        precondition(stagedD12 == d12Bytes)
+        precondition(d12Env["WINEDLLOVERRIDES"]?.contains("d3d12=n,b") == true)
+        advBottle.d3d12Stub = false
+        d12Env = [:]
+        BottleRunner.stageOptionalShims(bottle: advBottle, renderer: .d3dmetal, engine: instEng, prefix: prefix, env: &d12Env)
+        let restoredD12 = try Data(contentsOf: sys32.appendingPathComponent("d3d12.dll"))
+        precondition(restoredD12 == builtinBytes)
+        // DLL override merge deduplicates keys with `extra` winning.
+        let merged = BottleRunner.mergeDllOverrides(base: "version,dinput8=b;mscoree=", extra: "version=n,b")
+        precondition(merged == "version=n,b;dinput8=b;mscoree=")
+        // Virtual desktop wraps game exes but skips Wine utilities.
+        precondition(BottleRunner.wrapVirtualDesktop(arguments: ["C:\\game.exe"], desktop: "1920x1080") == ["explorer", "/desktop=Silvex,1920x1080", "C:\\game.exe"])
+        precondition(BottleRunner.wrapVirtualDesktop(arguments: ["winecfg"], desktop: "1920x1080") == ["winecfg"])
+        // Argument splitter handles quoted paths.
+        precondition(BottlesModel.splitArguments("-dx11 -name \"My Game\" 'two words'") == ["-dx11", "-name", "My Game", "two words"])
+        // Game Mode `.app` wrapper builder links x86_64-unix and writes LSSupportsGameMode plist.
+        let fakeUnix = fakeEng.appendingPathComponent("target/wine-cx/lib/wine/x86_64-unix", isDirectory: true)
+        let fakeBin = fakeEng.appendingPathComponent("target/wine-cx/bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: fakeUnix, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: fakeBin, withIntermediateDirectories: true)
+        let fakeLoader = fakeUnix.appendingPathComponent("wine")
+        try "#!/bin/sh\n".write(to: fakeLoader, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fakeLoader.path)
+        try Data("so".utf8).write(to: fakeUnix.appendingPathComponent("ntdll.so"))
+        let fakeWineBin = fakeBin.appendingPathComponent("wine")
+        try "#!/bin/sh\n".write(to: fakeWineBin, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fakeWineBin.path)
+        let wrapped = BottleGameApp.ensureGameModeLoader(for: fakeWineBin, name: "Unit/Game?", root: storageRoot)
+        precondition(wrapped.path.contains("GameApps/Unit-Game-.app/Contents/MacOS/wine"))
+        let plist = try String(contentsOf: wrapped.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist"), encoding: .utf8)
+        precondition(plist.contains("<key>LSSupportsGameMode</key><true/>"))
+        precondition(plist.contains(BottleGameApp.bundleIdentifier))
+        // Diagnostics produces a structured non-empty report.
+        let report = BottleDiagnostics.run(bottle: advBottle, engine: instEng, root: storageRoot)
+        precondition(report.formattedText.contains("Silvex Engine Diagnostics"))
+        precondition(report.formattedText.contains("Runtime shims"))
+        print("PASS · bottle storage allotment: validation, folder drives, custom safety, APFS sparsebundle")
     }
 }

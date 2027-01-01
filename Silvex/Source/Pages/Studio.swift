@@ -242,6 +242,18 @@ struct GraphicsPanel: View {
                 Row(title:"Picture on the Play page",detail:"A frame from your last session. It stays on this Mac") {
                     Toggle(tr("Picture on the Play page"),isOn:Binding(get:{store.library.hidesScene != true},set:{store.setScene(kept:$0)})).toggleStyle(.switch)
                 }
+                Row(title:"Display aspect / ultrawide",detail:"Use 16:10 on MacBook screens or 21:9 on ultrawide monitors") {
+                    GlassPicker(Binding(
+                        get:{ store.library.options.customOutput ?? "" },
+                        set:{ store.library.options.customOutput = $0.isEmpty ? nil : $0 }
+                    ),[("","16:9"),("1728x1080","16:10"),("2560x1080","2560×1080"),("3440x1440","3440×1440")])
+                }
+                Row(title:"Scenery flicker fix",detail:"Stops distant trees and buildings from blinking on M3/M4 Macs (may lower FPS)") {
+                    Toggle(tr("Scenery flicker fix"),isOn:Binding(get:{store.library.options.flickerFix == true},set:{store.library.options.flickerFix = $0 ? true : nil})).toggleStyle(.switch)
+                }
+                Row(title:"Brighter shadows",detail:"Lifts very dark indoor and night shadows without changing highlights") {
+                    Toggle(tr("Brighter shadows"),isOn:Binding(get:{store.library.options.brightShadows == true},set:{store.library.options.brightShadows = $0 ? true : nil})).toggleStyle(.switch)
+                }
             }
         }.disabled(store.locked)
     }

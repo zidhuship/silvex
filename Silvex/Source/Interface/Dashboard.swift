@@ -16,7 +16,6 @@ struct Dashboard: View {
             Group {
                 switch store.page {
                 case .play: HomePage(store:store)
-                case .bottles: BottlesPage(store:store,model:store.bottles)
                 case .activity: ActivityPage(store:store)
                 case .graphics: GraphicsPanel(store:store)
                 case .controls: ControlsPage(store:store)

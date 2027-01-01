@@ -196,7 +196,7 @@ struct Heading: View {
     private static let tones:[String:UInt32] = [
         "globe":0x0A84FF,"cpu.fill":0x6E6E73,"externaldrive.fill":0x5E5CE6,"info.circle.fill":0x8E8E93,"sparkles.tv":0x5670FF,"wand.and.stars":0xBF5AF2,
         "camera.filters":0xFF375F,"sun.max.fill":0xFF9F0A,"water.waves":0x32ADE6,"building.2.fill":0x30B158,"macwindow":0x0A84FF,"gamecontroller.fill":0x8F6BFF,
-        "clock.fill":0xFF9F0A,"forward.frame.fill":0x30B158,"l.joystick.fill":0x6E6E73,"computermouse.fill":0x32ADE6,"keyboard.fill":0x5E5CE6,"tray.full.fill":0x0A84FF,"checkmark.seal.fill":0x30B158,"puzzlepiece.extension.fill":0xFF4F9A,"slider.horizontal.3":0x6E6E73,"shippingbox.fill":0xBF5AF2]
+        "clock.fill":0xFF9F0A,"forward.frame.fill":0x30B158,"l.joystick.fill":0x6E6E73,"computermouse.fill":0x32ADE6,"keyboard.fill":0x5E5CE6,"tray.full.fill":0x0A84FF,"checkmark.seal.fill":0x30B158,"puzzlepiece.extension.fill":0xFF4F9A,"slider.horizontal.3":0x6E6E73]
     var body:some View {
         HStack(spacing:10) {
             if let symbol { Picture(symbol:symbol,color:Color(rgb:Self.tones[symbol] ?? 0x5670FF),size:24) }

@@ -7,7 +7,7 @@ import Foundation
     static func reject(_ work: () throws -> Void) {
         do { try work(); fatalError("Invalid input was accepted") } catch { }
     }
-    @MainActor static func main() async throws {
+    @MainActor static func main() throws {
         // The same Mac everywhere, a MacBook Air M5, wherever the tests run.
         Hardware.fanless = true; FrameMethod.own = true; Graphics.easy = true; Graphics.rays = true; Graphics.airM5 = true
         let fm = FileManager.default
@@ -33,7 +33,6 @@ import Foundation
         try modTests(base)
         try updateTests(base)
         try pcProgramTests(base)
-        try await bottleAndManifestTests(base)
         let files = base.appendingPathComponent("Two Words")
         let backend = base.appendingPathComponent("engine")
         var managedLibrary = Library()
@@ -1261,148 +1260,6 @@ import Foundation
             try Data(real.short().utf8).write(to:URL(fileURLWithPath:path + ".report"))
         }
         print("PASS · the log is short, private and kept")
-    }
-    static func bottleAndManifestTests(_ base: URL) async throws {
-        let fm = FileManager.default
-        let root = base.appendingPathComponent("BottlesTest", isDirectory: true)
-        let fixture = base.appendingPathComponent("BottleFixture", isDirectory: true)
-        try fm.createDirectory(at: fixture, withIntermediateDirectories: true)
-
-        func makeEngineArchive(name: String, arch: String, marker: String) throws -> (url: URL, sha: String) {
-            let tree = fixture.appendingPathComponent("src-\(name)", isDirectory: true)
-            let bin = tree.appendingPathComponent("engine/bin", isDirectory: true)
-            let unix = tree.appendingPathComponent("engine/lib/wine/\(EngineManifest.unixLibDir(arch: arch))", isDirectory: true)
-            try fm.createDirectory(at: bin, withIntermediateDirectories: true)
-            try fm.createDirectory(at: unix, withIntermediateDirectories: true)
-            for exe in ["wine", "wineserver"] {
-                let f = bin.appendingPathComponent(exe)
-                try Data("#!/bin/sh\necho \(marker)\n".utf8).write(to: f)
-                try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: f.path)
-            }
-            try Data(marker.utf8).write(to: unix.appendingPathComponent("ntdll.so"))
-            let archive = fixture.appendingPathComponent("\(name).tar.gz")
-            let tar = Process()
-            tar.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
-            tar.arguments = ["-czf", archive.path, "-C", tree.path, "engine"]
-            try tar.run(); tar.waitUntilExit()
-            holds(tar.terminationStatus == 0)
-            return (archive, try BottleEngineStore.sha256(of: archive))
-        }
-        func makeOverlayArchive(name: String, relPath: String) throws -> (url: URL, sha: String) {
-            let tree = fixture.appendingPathComponent("ov-\(name)", isDirectory: true)
-            let file = tree.appendingPathComponent(relPath)
-            try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data("stub".utf8).write(to: file)
-            let archive = fixture.appendingPathComponent("\(name).tar.gz")
-            let tar = Process()
-            tar.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
-            tar.arguments = ["-czf", archive.path, "-C", tree.path, "."]
-            try tar.run(); tar.waitUntilExit()
-            holds(tar.terminationStatus == 0)
-            return (archive, try BottleEngineStore.sha256(of: archive))
-        }
-
-        let wine1 = try makeEngineArchive(name: "wine1", arch: "x86_64", marker: "v1")
-        let wine2 = try makeEngineArchive(name: "wine2", arch: "x86_64", marker: "v2")
-        let wineArm = try makeEngineArchive(name: "wineArm", arch: "arm64", marker: "arm")
-        let dxmt = try makeOverlayArchive(name: "dxmt", relPath: "x86_64-windows/d3d11.dll")
-        let d9vk = try makeOverlayArchive(name: "d9vk", relPath: "x86_64-windows/d3d9.dll")
-        let d3dm = try makeOverlayArchive(name: "d3dm", relPath: "external/D3DMetal.framework/D3DMetal")
-
-        let valid = EngineManifest(
-            id: "wine-11-r1",
-            displayName: "Wine 11 r1",
-            arch: "x86_64",
-            minMacOS: "15.0",
-            acceptedLicenses: [BottleEngineStore.d3dMetalLicenseID], // must NOT grant consent on install
-            components: [
-                "wine": .init(kind: "engine", url: wine1.url, sha256: wine1.sha, extract: .init(subpath: "engine", into: "engine"), order: 2),
-                "dxmt": .init(kind: "renderer", url: dxmt.url, sha256: dxmt.sha, extract: .init(into: "renderers/dxmt/wine"), order: 1),
-                "d9vk": .init(kind: "renderer", url: d9vk.url, sha256: d9vk.sha, extract: .init(into: "renderers/d9vk/wine"), order: 3),
-                "d3dmetal": .init(kind: "renderer", url: d3dm.url, sha256: d3dm.sha, optional: true, acceptance: BottleEngineStore.d3dMetalLicenseID, extract: .init(into: "renderers/d3dmetal"))
-            ]
-        )
-        try valid.validate()
-        holds(valid.runs(onMacOS: "15.0") && valid.runs(onMacOS: "15.10") && !valid.runs(onMacOS: "14.9"))
-        holds(valid.orderedComponents.map(\.name) == ["dxmt", "wine", "d9vk", "d3dmetal"])
-        var bad = valid; bad.id = "../bad"; reject { try bad.validate() }
-        bad = valid; bad.displayName = "   "; reject { try bad.validate() }
-        bad = valid; bad.arch = "ppc"; reject { try bad.validate() }
-        bad = valid; bad.minMacOS = "15.x"; reject { try bad.validate() }
-        bad = valid; bad.components.removeValue(forKey: "wine"); reject { try bad.validate() }
-        bad = valid; bad.components["wine"]?.optional = true; reject { try bad.validate() }
-        bad = valid; bad.components["wine"]?.extract?.into = "other"; reject { try bad.validate() }
-        bad = valid; bad.components["dxmt"]?.sha256 = "abcd"; reject { try bad.validate() }
-        bad = valid; bad.components["dxmt"]?.size = -1; reject { try bad.validate() }
-        bad = valid; bad.components["dxmt"]?.url = URL(string: "http:///nohost")!; reject { try bad.validate() }
-        bad = valid; bad.components["dxmt"]?.extract?.subpath = "../escape"; reject { try bad.validate() }
-        bad = valid; bad.components["dxmt"]?.extract?.into = "a\\b"; reject { try bad.validate() }
-
-        // Wrong checksum must fail and leave nothing installed.
-        var wrongHash = valid; wrongHash.id = "wrong-hash"; wrongHash.components["wine"]?.sha256 = String(repeating: "f", count: 64)
-        var failed = false
-        do { _ = try await BottleEngineStore.install(manifest: wrongHash, root: root) } catch { failed = true }
-        holds(failed && BottleEngineStore.listInstalled(root: root, builtInRoot: nil).isEmpty)
-
-        // Path traversal archive must be refused before extraction.
-        let evilDir = fixture.appendingPathComponent("evil", isDirectory: true)
-        try fm.createDirectory(at: evilDir, withIntermediateDirectories: true)
-        try Data("x".utf8).write(to: evilDir.appendingPathComponent("bad.txt"))
-        let evilTar = fixture.appendingPathComponent("evil.tar.gz")
-        let t = Process(); t.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
-        t.arguments = ["-czf", evilTar.path, "-C", evilDir.path, "../evil/bad.txt"]
-        try t.run(); t.waitUntilExit()
-        if t.terminationStatus == 0 {
-            let evilSha = try BottleEngineStore.sha256(of: evilTar)
-            let evilManifest = EngineManifest(id: "evil-1", displayName: "Evil", arch: "x86_64", minMacOS: "15.0",
-                                              components: ["wine": .init(kind: "engine", url: evilTar, sha256: evilSha, extract: .init(into: "engine"))])
-            var blocked = false
-            do { _ = try await BottleEngineStore.install(manifest: evilManifest, root: root) } catch { blocked = true }
-            holds(blocked)
-        }
-
-        // Manifest's own acceptedLicenses must NOT grant consent.
-        let e1 = try await BottleEngineStore.install(manifest: valid, root: root)
-        holds(!e1.hasAccepted(BottleEngineStore.d3dMetalLicenseID))
-        try BottleEngineStore.verifyIntegrity(of: e1)
-        let dxmtEnv = try BottleRenderer.dxmt.environment(engine: e1, bottlePrefix: root)
-        holds(dxmtEnv["WINEDLLPATH_PREPEND"]?.contains("renderers/dxmt/wine") == true && dxmtEnv["WINEDLLPATH_PREPEND"]?.contains("renderers/d9vk/wine") == true)
-
-        // Reinstall with explicit license acceptance and verify D3DMetal environment.
-        let e1Licensed = try await BottleEngineStore.install(manifest: valid, acceptedLicenses: [BottleEngineStore.d3dMetalLicenseID], root: root)
-        holds(e1Licensed.hasAccepted(BottleEngineStore.d3dMetalLicenseID))
-        let d3dEnv = try BottleRenderer.d3dmetal.environment(engine: e1Licensed, bottlePrefix: root)
-        holds(d3dEnv["CX_D3DMETALPATH"]?.contains("renderers/d3dmetal/external") == true && d3dEnv["WINEDLLPATH_PREPEND"]?.contains("renderers/dxmt/wine") == true)
-
-        // Switching, cross-arch rejection, prefix refresh rules, rollback, and delete protection.
-        let m2 = EngineManifest(id: "wine-11-r2", displayName: "Wine 11 r2", arch: "x86_64", minMacOS: "15.0",
-                                components: ["wine": .init(kind: "engine", url: wine2.url, sha256: wine2.sha, extract: .init(subpath: "engine", into: "engine"))])
-        var mSameWine = valid; mSameWine.id = "wine-11-r2"
-        holds(EngineManifest.isAtOrAfter(current: "wine-11-r2", wanted: "wine-11-r1"))
-        holds(!EngineManifest.needsPrefixRefresh(from: mSameWine, to: valid))
-        holds(EngineManifest.needsPrefixRefresh(from: valid, to: m2))
-        let mArm = EngineManifest(id: "wine-arm-r1", displayName: "Wine ARM r1", arch: "arm64", minMacOS: "15.0",
-                                  components: ["wine": .init(kind: "engine", url: wineArm.url, sha256: wineArm.sha, extract: .init(subpath: "engine", into: "engine"))])
-        let e2 = try await BottleEngineStore.install(manifest: m2, root: root)
-        let eArm = try await BottleEngineStore.install(manifest: mArm, root: root)
-
-        var bottle = try BottleRunner.createBottle(name: "Test Bottle", engine: e1Licensed, renderer: .dxmt, sync: .msync, root: root)
-        reject { try BottleEngineStore.uninstall(engineID: e1Licensed.id, referencedBy: [bottle], root: root) }
-        reject { _ = try BottleRunner.switchEngine(bottle: &bottle, from: e1Licensed, to: eArm, root: root) }
-        let refreshed = try BottleRunner.switchEngine(bottle: &bottle, from: e1Licensed, to: e2, root: root)
-        holds(refreshed && bottle.engineID == e2.id && bottle.previousEngineID == e1Licensed.id && bottle.renderer == .wined3d)
-        let restored = try BottleRunner.rollbackEngine(bottle: &bottle, engines: [e1Licensed, e2, eArm], root: root)
-        holds(restored.id == e1Licensed.id && bottle.engineID == e1Licensed.id)
-        try BottleLibrary(bottles: [bottle], selectedID: bottle.id).save(to: root)
-        holds(try BottleLibrary.load(from: root).selected?.name == "Test Bottle")
-
-        try BottleRunner.deleteBottle(bottle, root: root)
-        try BottleEngineStore.uninstall(engineID: e2.id, referencedBy: [], root: root)
-        holds(BottleEngineStore.listInstalled(root: root, builtInRoot: nil).count == 2)
-
-        let env = BottleRunner.parseEnvLines("# comment\nFOO=bar\nBAZ=1=2\n")
-        holds(env == ["FOO": "bar", "BAZ": "1=2"] && BottleRunner.formatEnvLines(env) == "BAZ=1=2\nFOO=bar")
-        print("PASS · Highball-style engine manifests, integrity, renderer overlays, bottles, switching and rollback")
     }
     static func pcProgramTests(_ root: URL) throws {
         // A large x64 program with an import table, as a real one has it.

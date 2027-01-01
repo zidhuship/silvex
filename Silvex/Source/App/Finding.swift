@@ -123,8 +123,6 @@ extension Store {
                 .init(title:"Run Setup Again",place:"Setup",symbol:"list.bullet.clipboard.fill",words:"guide first welcome",enabled:free) { self.openGuide() },
                 .init(title:"Clean up shaders",place:"Shaders",symbol:"sparkles",words:"cache delete clear reset rebuild",enabled:free && game?.linked != true && (cache?.files ?? 0) > 0) { self.show(.shaders); self.cleanShaders() },
                 .init(title:"Uninstall Silvex",place:"Setup",symbol:"trash.fill",words:"delete remove app",enabled:free) { self.show(.setup); self.uninstall() },
-                .init(title:"Install Engine Manifest…",place:"Bottles",symbol:"shippingbox.fill",words:"highball wine engine manifest json",enabled:!self.bottles.locked) { self.show(.bottles); self.bottles.pickManifestFile() },
-                .init(title:"New Bottle",place:"Bottles",symbol:"plus.square.fill",words:"highball prefix windows game dxmt dxvk",enabled:!self.bottles.locked && !self.bottles.engines.isEmpty) { self.show(.bottles); self.bottles.createBottleOpen = true },
                 .init(title:"Get Help",place:"Help",symbol:"paperplane.fill",words:"telegram support problem crash") { Links.open(Links.help) }]
         return all
     }

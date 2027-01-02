@@ -301,6 +301,19 @@ SILVEX_BUTTONS=BAXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(grep -c '^pad_b = A$' "$tmp/support/Saves/controls.ini") == 1 && $(grep -c '^pad_a = B$' "$tmp/support/Saves/controls.ini") == 1 ]]
 SILVEX_BUTTONS=ABXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(cat "$tmp/support/Saves/controls.ini") == 'walk = G' ]]
+# I J K L as the right stick: one block that turns the mouse off for planes, written once and gone again with the rest kept.
+printf 'walk = G\nflight_mouse = 1\n' > "$tmp/support/Saves/controls.ini"
+SILVEX_LOOK_KEYS=1 next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+SILVEX_LOOK_KEYS=1 next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$tmp/support/Saves/controls.ini") == $'walk = G\nflight_mouse = 1\n; Silvex look keys\nflight_mouse = 0\n; Silvex look keys end' ]]
+next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$tmp/support/Saves/controls.ini") == $'walk = G\nflight_mouse = 1' ]]
+# An engine that takes the keys beside the mouse needs no block, and the block of an earlier start goes.
+SILVEX_LOOK_KEYS=1 next 7 "$tmp/Local Folder/Test.exe" >/dev/null; grep -qx 'flight_mouse = 0' "$tmp/support/Saves/controls.ini"
+printf 'SILVEX_LOOK_BESIDE_MOUSE' > "$new/target/x86_64-pc-windows-gnullvm/release/$own.exe"
+SILVEX_LOOK_KEYS=1 next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$tmp/support/Saves/controls.ini") == $'walk = G\nflight_mouse = 1' ]]
+: > "$new/target/x86_64-pc-windows-gnullvm/release/$own.exe"
 # The keys by their place: AZERTY and back, the player's own keys kept, also one the game wrote into Silvex's part.
 mkdir -p "$new/crates/test-hle/src/modules"; ini="$tmp/support/Saves/controls.ini"; azerty=QBCDEFGHIJKLMNOPARSTUVZXYW
 printf '%s\n' '; Defaults' 'move_up = W' 'move_left = A' 'move_down = S' 'walk = G' 'cover = Q, MOUSE5' 'sprint = SPACE' 'pad_a = A' > "$new/crates/test-hle/src/modules/controls-defaults.txt"

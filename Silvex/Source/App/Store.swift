@@ -620,6 +620,16 @@ enum Session {
     @Published var waiting = false
     @Published var installing = false
     @Published var stopping = false
+    /// The engine takes I J K L beside the mouse, and planes keep the mouse. Looked up when the Controls page opens.
+    @Published private(set) var looksBesideMouse = false
+    func lookAtEngine() {
+        let engine = library.engine
+        guard !isPreview, !engine.isEmpty, game?.linked != true else { return }
+        DispatchQueue.global(qos:.utility).async {
+            let knows = Installer.knows("SILVEX_LOOK_BESIDE_MOUSE",engine:engine)
+            DispatchQueue.main.async { if self.library.engine == engine, self.looksBesideMouse != knows { self.looksBesideMouse = knows } }
+        }
+    }
     @Published var autoPlay = false
     var pendingGame: UUID?
     @Published var requirement: Requirement?

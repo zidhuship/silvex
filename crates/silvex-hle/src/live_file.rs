@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `SILVEX_LIVE=<file>`: settings that change while the title runs, read from a small text file once a second.
+//! `SILVEX_LIVE=<file>`: settings that change while the title runs, read from a small text file ten times a second.
 //!
 //! The launcher writes the file (whole, by a rename) and decides; this only applies. One `name=value` a line:
 //! `draw`, `traffic`, `crowd` (parts of 1, as `SVX_DRAW_SCALE` and the densities), `rate` (frames a second,
-//! 10 to 240, from the first drawn world on) and `set` (as `SVX_TITLE_SET`). A name left out, or a value out
+//! 10 to 240, from the first drawn world on), `set` (as `SVX_TITLE_SET`) and `hold` (`1` while the launcher
+//! suspends the game: the title's clock stands still, `modules::held_clock`). A name left out, or a value out
 //! of range, is as the title was started, so an empty or missing file undoes everything. The bridge reads
 //! `made` and `note` from the same file (tools/metal/bridge/silvex-live.h). Nothing of the title's files or
 //! code is changed: these are the values the switches above already hold in memory.
@@ -17,6 +18,7 @@ pub struct Asked {
     pub crowd: Option<f32>,
     pub rate: Option<u32>,
     pub set: String,
+    pub hold: bool,
 }
 
 pub fn parse(text: &str) -> Asked {
@@ -31,6 +33,7 @@ pub fn parse(text: &str) -> Asked {
             "crowd" => a.crowd = part(value, 0.0),
             "rate" => a.rate = value.parse().ok().filter(|r| (10..=240).contains(r)),
             "set" => a.set = value.to_owned(),
+            "hold" => a.hold = value == "1",
             _ => {}
         }
     }
@@ -43,6 +46,10 @@ pub fn on() -> bool {
 }
 
 fn apply(a: &Asked, was: &Asked) {
+    // First: a launcher that asked for a hold waits for it before it stops us.
+    if a.hold != was.hold {
+        crate::modules::held_clock::ask(a.hold);
+    }
     crate::population::live(a.draw, a.traffic, a.crowd);
     if a.rate != was.rate {
         crate::settings::live_rate(a.rate);
@@ -56,6 +63,8 @@ fn apply(a: &Asked, was: &Asked) {
 
 /// Starts the thread that looks. Call after the switches were read and the hooks placed.
 pub fn start() {
+    // Read in the program's file by a launcher, to know what this build can do.
+    tracing::info!("can: SILVEX_HOLD_WINDOW");
     if !on() {
         return;
     }
@@ -70,7 +79,8 @@ pub fn start() {
                 apply(&now, &was);
                 was = now;
             }
-            std::thread::sleep(Duration::from_secs(1));
+            // Short, so that a hold begins and ends within a tenth of a second of being asked for.
+            std::thread::sleep(Duration::from_millis(100));
         }
     });
     if let Err(e) = spawned {
@@ -89,5 +99,7 @@ mod tests {
         assert_eq!(a.set, "lod_scale=0.5,vrs_enabled=1");
         assert_eq!(parse("draw=0.1\nrate=5\ntraffic=NaN"), Asked::default());
         assert_eq!(parse(""), Asked::default());
+        assert!(parse("draw=0.35\nhold=1\n").hold);
+        assert!(!parse("hold=yes").hold && !parse("hold=0").hold);
     }
 }

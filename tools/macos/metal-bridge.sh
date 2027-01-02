@@ -2484,6 +2484,7 @@ static NTSTATUS present_frame(void *p);
 // Metal 3 and Metal 4 show their pictures by different routes; both end here.
 static NTSTATUS present(void *p)
 {
+    silvex_hold_wait();
     NTSTATUS status = present_frame(p);
     struct present_args *a = p;
     if (a->ok) {

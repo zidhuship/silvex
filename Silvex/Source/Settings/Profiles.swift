@@ -418,6 +418,8 @@ struct InputSettings: Codable {
     var prompts: String? // Which buttons the game draws. Nil follows the device used last.
     static let pictures = [("auto","Automatic"),("xbox","A B X Y"),("playstation","PlayStation"),("keyboard","Keyboard")]
     var picture: String { enabled ? Self.pictures.first { $0.0 == prompts }?.0 ?? "auto" : "keyboard" }
+    // I J K L move the camera as the right stick does. An engine that does not take them beside the mouse then flies planes with these keys, not the mouse. Nil is off.
+    var lookKeys: Bool?
     var zone = 15
     var gain = 100
     var sound = false // Kept to read 2.x libraries. The launcher always prioritizes audio.
@@ -453,6 +455,7 @@ struct InputSettings: Codable {
         ]
         if ngxSigner == false { env["SVX_NGX_SIGNER"] = "0" }
         if hideWineExports == false { env["SVX_HIDE_WINE_EXPORTS"] = "0" }
+        if lookKeys == true { env["SILVEX_LOOK_KEYS"] = "1" }
         return env
     }
 }

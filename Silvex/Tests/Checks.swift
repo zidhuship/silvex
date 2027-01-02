@@ -961,6 +961,22 @@ import Foundation
         precondition(old.environment["SVX_HIDE_DUPLICATE_XINPUT"] == "0")
         precondition(old.environment["SVX_SDL_REPORT_MS"] == "4")
         precondition(old.environment["SVX_NGX_SIGNER"] == nil && old.environment["SVX_HIDE_WINE_EXPORTS"] == nil)
+        precondition(old.lookKeys == nil && old.environment["SILVEX_LOOK_KEYS"] == nil)
+        var lookOn = old
+        lookOn.lookKeys = true
+        precondition(lookOn.environment["SILVEX_LOOK_KEYS"] == "1")
+        let lookKept = try JSONDecoder().decode(InputSettings.self,from:JSONEncoder().encode(lookOn))
+        precondition(lookKept.lookKeys == true)
+        // An engine is asked what it can do by a word in its program.
+        let lookAble = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("Silvex-able-\(UUID().uuidString)")
+        let lookBuilt = lookAble.appendingPathComponent("target/x86_64-pc-windows-gnullvm/release")
+        try FileManager.default.createDirectory(at:lookBuilt,withIntermediateDirectories:true)
+        defer { try? FileManager.default.removeItem(at:lookAble) }
+        precondition(!Installer.knows("SILVEX_LOOK_BESIDE_MOUSE",engine:lookAble.path))
+        try (Data("MZ\u{0}".utf8) + Data(count:70_000)).write(to:lookBuilt.appendingPathComponent("\(EngineName.file).exe"))
+        precondition(!Installer.knows("SILVEX_LOOK_BESIDE_MOUSE",engine:lookAble.path))
+        try (Data("MZ\u{0}".utf8) + Data(count:70_000) + Data("SILVEX_LOOK_BESIDE_MOUSE\u{0}".utf8)).write(to:lookBuilt.appendingPathComponent("\(EngineName.file).exe"))
+        precondition(Installer.knows("SILVEX_LOOK_BESIDE_MOUSE",engine:lookAble.path))
         var tuned = old
         tuned.compatMode = true; tuned.backgroundInput = false; tuned.nintendoLabels = true
         tuned.hideDuplicateXInput = true; tuned.sdlReportMs = 99; tuned.ngxSigner = false; tuned.hideWineExports = false

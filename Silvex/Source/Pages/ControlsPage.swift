@@ -84,6 +84,11 @@ struct ControlsPage: View {
                         Text(tr:String(format:"%.2f×",store.library.options.sensitivity)).font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft).frame(width:44,alignment:.trailing)
                     }.disabled(!store.library.options.mouse)
                     Row(title:"Smooth steering") { Toggle(tr("Smooth steering"),isOn:$store.library.options.smoothing).toggleStyle(.switch) }
+                    if store.modernEngine {
+                        Row(title:"Look around with I J K L",detail:store.looksBesideMouse ? "The keys move the camera as the right stick does, beside the mouse, on foot and in cars" : "The keys move the camera as the right stick does, beside the mouse. Planes then fly with I K and J L, not the mouse") {
+                            Toggle(tr("Look around with I J K L"),isOn:Binding(get:{store.library.input.lookKeys == true},set:{store.library.input.lookKeys = $0 ? true : nil})).toggleStyle(.switch)
+                        }.onAppear { store.lookAtEngine() }
+                    }
                     Button(tr("Reset Mouse and Steering")) {
                         store.library.options.sensitivity = 1; store.library.options.smoothing = true; store.library.options.mouse = true
                     }.glassButton().padding(.top,12)

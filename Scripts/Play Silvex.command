@@ -533,6 +533,25 @@ write_buttons() {
   fi
 }
 
+# I J K L as the right stick, to look around without the mouse. The engine has had these keys from the start, but leaves them
+# out, on foot too, while the mouse flies the plane (flight_mouse, 1 unless changed). So the block turns that off: planes
+# then fly with I K and J L, as "Fly the plane with: keys" in the engine's settings (F10). Without the block the player's
+# own line counts again. An engine that knows SILVEX_LOOK_BESIDE_MOUSE takes the keys beside the mouse on foot and in cars, and
+# planes keep the mouse: nothing is written for it, and a block an earlier start wrote goes.
+write_look_keys() {
+  local file=$1 text='' block=0
+  if [[ "${SILVEX_LOOK_KEYS:-}" == 1 ]] && ! has x86_64-pc-windows-gnullvm/release/$file_name.exe SILVEX_LOOK_BESIDE_MOUSE; then block=1; fi
+  if (( ! block )) && [[ ! -f "$file" ]]; then return 0; fi
+  mkdir -p "${file:h}"
+  [[ ! -f "$file" ]] || text=$(/usr/bin/sed '/^; Silvex look keys$/,/^; Silvex look keys end$/d' "$file")
+  if (( block )); then
+    text+=$'\n; Silvex look keys\nflight_mouse = 0\n; Silvex look keys end'
+  fi
+  if [[ ! -f "$file" || "$text" != "$(<"$file")" ]]; then
+    print -r -- "$text" > "$file.new" && mv -f "$file.new" "$file"
+  fi
+}
+
 # The game's keys by their place on the keyboard: WASD is ZQSD on AZERTY. SILVEX_LAYOUT is the letter this keyboard has
 # where a US one has A to Z. A key the player set in the game stays, also when the game wrote it into this part.
 write_layout() {
@@ -594,6 +613,7 @@ bring_saves() {
   fi
   write_buttons "$saves/controls.ini"
   write_layout "$saves/controls.ini"
+  write_look_keys "$saves/controls.ini"
 }
 
 # Keep saved app IDs stable. Interactive numbers always match the current cards.

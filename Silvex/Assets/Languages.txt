@@ -10501,3 +10501,214 @@ GPL-3.0-or-later के अंतर्गत लाइसेंस प्रा
 GPL-3.0-or-later ライセンス。ソースコードと Issue は GitHub で公開されています。
 GPL-3.0-or-later 라이선스. 소스 코드와 이슈 트래커는 GitHub에 있습니다.
 Con licencia GPL-3.0-or-later. Código fuente e incidencias en GitHub.
+
+# Suspend and resume.
+Suspend
+挂起
+Приостановить
+تعليق
+Suspendre
+निलंबित करें
+サスペンド
+일시 중단
+Suspender
+
+Resume
+继续
+Продолжить
+متابعة
+Reprendre
+फिर शुरू करें
+再開
+다시 시작
+Reanudar
+
+Suspending
+正在挂起
+Приостановка
+جارٍ التعليق
+Suspension
+निलंबित हो रहा है
+サスペンド中
+일시 중단하는 중
+Suspendiendo
+
+Resuming
+正在继续
+Возобновление
+جارٍ المتابعة
+Reprise
+फिर शुरू हो रहा है
+再開中
+다시 시작하는 중
+Reanudando
+
+Suspended
+已挂起
+Приостановлено
+معلّقة
+Suspendu
+निलंबित
+サスペンド済み
+일시 중단됨
+Suspendido
+
+For {1}. The game holds this frame.
+已持续 {1}。游戏停在这一帧。
+Уже {1}. Игра держит этот кадр.
+منذ {1}. اللعبة متوقفة عند هذا الإطار.
+Depuis {1}. Le jeu garde cette image.
+{1} से। गेम इसी फ़्रेम पर रुका है।
+{1}経過。ゲームはこのフレームで止まっています。
+{1} 동안. 게임이 이 프레임에 멈춰 있습니다.
+Desde hace {1}. El juego conserva este fotograma.
+
+The game goes on from the same frame.
+游戏从同一帧继续。
+Игра продолжится с того же кадра.
+تتابع اللعبة من الإطار نفسه.
+Le jeu reprend à la même image.
+गेम उसी फ़्रेम से आगे चलता है।
+ゲームは同じフレームから続きます。
+게임이 같은 프레임에서 이어집니다.
+El juego sigue desde el mismo fotograma.
+
+The Dock icon “Silvex Launcher” is this game. Do not quit it.
+程序坞中的“Silvex Launcher”图标就是这个游戏。请不要退出它。
+Значок «Silvex Launcher» в Dock — это игра. Не завершайте её.
+أيقونة «Silvex Launcher» في Dock هي هذه اللعبة. لا تُنهِها.
+L’icône « Silvex Launcher » du Dock est ce jeu. Ne la quittez pas.
+Dock का “Silvex Launcher” आइकन यही गेम है। इसे बंद न करें।
+Dockの「Silvex Launcher」アイコンがこのゲームです。終了しないでください。
+Dock의 “Silvex Launcher” 아이콘이 이 게임입니다. 종료하지 마세요.
+El icono «Silvex Launcher» del Dock es este juego. No lo cierres.
+
+macOS may restart for an update and end this game. Turn off “{1}” in Software Update.
+macOS 可能会为更新而重新启动并结束这个游戏。请在“软件更新”中关闭“{1}”。
+macOS может перезагрузиться для обновления и завершить игру. Выключите «{1}» в разделе «Обновление ПО».
+قد يعيد macOS التشغيل لتثبيت تحديث فتنتهي هذه اللعبة. أوقف «{1}» في «تحديث البرامج».
+macOS peut redémarrer pour une mise à jour et mettre fin à ce jeu. Désactivez « {1} » dans Mise à jour de logiciels.
+macOS अपडेट के लिए रीस्टार्ट हो सकता है और यह गेम बंद हो जाएगा। सॉफ़्टवेयर अपडेट में “{1}” बंद करें।
+macOSがアップデートのために再起動し、このゲームが終了することがあります。「ソフトウェアアップデート」で「{1}」をオフにしてください。
+macOS가 업데이트를 위해 재시동하면 이 게임이 끝납니다. 소프트웨어 업데이트에서 “{1}”을(를) 끄세요.
+macOS puede reiniciarse para una actualización y terminar este juego. Desactiva «{1}» en Actualización de software.
+
+Install macOS updates
+安装 macOS 更新
+Устанавливать обновления macOS
+تثبيت تحديثات macOS
+Installer les mises à jour de macOS
+macOS अपडेट इंस्टॉल करें
+macOSアップデートをインストール
+macOS 업데이트 설치
+Instalar actualizaciones de macOS
+
+Install Security Responses and system files
+安装安全响应和系统文件
+Устанавливать ответы системы безопасности и системные файлы
+تثبيت الاستجابات الأمنية وملفات النظام
+Installer les réponses de sécurité et les fichiers système
+सुरक्षा प्रतिक्रियाएँ और सिस्टम फ़ाइलें इंस्टॉल करें
+セキュリティ対応とシステムファイルをインストール
+보안 대응 및 시스템 파일 설치
+Instalar respuestas de seguridad y archivos del sistema
+
+Its clock stands still.
+游戏内时间已停止。
+Игровые часы стоят.
+ساعتها متوقفة.
+Son horloge est arrêtée.
+इसकी घड़ी रुकी हुई है।
+ゲーム内の時計は止まっています。
+게임 속 시계가 멈춰 있습니다.
+Su reloj está detenido.
+
+Not a save, and gone if the Mac restarts.
+这不是存档，Mac 重新启动后就会消失。
+Это не сохранение: после перезагрузки Mac игра пропадёт.
+ليست حفظًا، وتزول إذا أُعيد تشغيل Mac.
+Ce n’est pas une sauvegarde : tout est perdu si le Mac redémarre.
+यह सेव नहीं है, और Mac रीस्टार्ट होने पर चला जाएगा।
+セーブではありません。Macを再起動すると失われます。
+저장이 아니며 Mac을 재시동하면 사라집니다.
+No es una partida guardada y se pierde si el Mac se reinicia.
+
+Resume from the frame the game was suspended at
+从游戏挂起时的那一帧继续
+Продолжить с кадра, на котором игра была приостановлена
+المتابعة من الإطار الذي عُلّقت عنده اللعبة
+Reprendre à l’image où le jeu a été suspendu
+उसी फ़्रेम से फिर शुरू करें जहाँ गेम निलंबित हुआ था
+サスペンドしたフレームからゲームを再開
+게임을 일시 중단한 프레임에서 다시 시작
+Reanudar desde el fotograma en que se suspendió el juego
+
+Suspend: the game stops at this frame until you resume it. Not a save.
+挂起：游戏停在这一帧，直到你继续。这不是存档。
+Приостановить: игра замрёт на этом кадре, пока вы её не продолжите. Это не сохранение.
+تعليق: تتوقف اللعبة عند هذا الإطار إلى أن تتابعها. ليس حفظًا.
+Suspendre : le jeu s’arrête à cette image jusqu’à la reprise. Ce n’est pas une sauvegarde.
+निलंबित करें: जब तक आप फिर शुरू न करें, गेम इसी फ़्रेम पर रुका रहता है। यह सेव नहीं है।
+サスペンド：再開するまでゲームはこのフレームで止まります。セーブではありません。
+일시 중단: 다시 시작할 때까지 게임이 이 프레임에서 멈춥니다. 저장이 아닙니다.
+Suspender: el juego se detiene en este fotograma hasta que lo reanudes. No es una partida guardada.
+
+Resume to go on from this frame
+继续即可从这一帧接着玩
+Продолжите, чтобы играть с этого кадра
+تابِع للاستمرار من هذا الإطار
+Reprenez pour continuer à partir de cette image
+इस फ़्रेम से आगे खेलने के लिए फिर शुरू करें
+再開するとこのフレームから続きます
+다시 시작하면 이 프레임에서 이어집니다
+Reanuda para seguir desde este fotograma
+
+The game could not be suspended
+无法挂起游戏
+Не удалось приостановить игру
+تعذّر تعليق اللعبة
+Le jeu n’a pas pu être suspendu
+गेम निलंबित नहीं हो सका
+ゲームをサスペンドできませんでした
+게임을 일시 중단할 수 없습니다
+No se pudo suspender el juego
+
+The suspended game is gone. It does not outlast a restart of the Mac.
+挂起的游戏已不存在。它无法在 Mac 重新启动后保留。
+Приостановленной игры больше нет. Она не переживает перезагрузку Mac.
+اللعبة المعلّقة لم تعد موجودة. لا تبقى بعد إعادة تشغيل Mac.
+Le jeu suspendu n’existe plus. Il ne survit pas à un redémarrage du Mac.
+निलंबित गेम अब नहीं है। यह Mac के रीस्टार्ट के बाद नहीं बचता।
+サスペンドしたゲームはもうありません。Macの再起動後には残りません。
+일시 중단한 게임이 사라졌습니다. Mac을 재시동하면 남지 않습니다.
+El juego suspendido ya no está. No sobrevive a un reinicio del Mac.
+
+A game is suspended, and a restart would end it. Resume it and save, or stop it, then restart.
+有一个游戏处于挂起状态，重新启动会结束它。请先继续游戏并存档，或停止游戏，然后再重新启动。
+Игра приостановлена, и перезагрузка завершит её. Продолжите игру и сохранитесь или остановите её, затем перезагрузите Mac.
+هناك لعبة معلّقة، وإعادة التشغيل ستنهيها. تابِعها واحفظ، أو أوقفها، ثم أعد التشغيل.
+Un jeu est suspendu, et un redémarrage y mettrait fin. Reprenez-le et sauvegardez, ou arrêtez-le, puis redémarrez.
+एक गेम निलंबित है, और रीस्टार्ट से वह बंद हो जाएगा। उसे फिर शुरू करके सेव करें, या रोक दें, फिर रीस्टार्ट करें।
+ゲームがサスペンド中で、再起動すると終了します。再開してセーブするか、停止してから再起動してください。
+게임이 일시 중단되어 있어 재시동하면 끝납니다. 다시 시작해 저장하거나 중지한 다음 재시동하세요.
+Hay un juego suspendido y un reinicio lo terminaría. Reanúdalo y guarda, o detenlo, y luego reinicia.
+
+less than a minute
+不到一分钟
+меньше минуты
+أقل من دقيقة
+moins d’une minute
+एक मिनट से कम
+1分未満
+1분 미만
+menos de un minuto
+
+Silvex cannot write in its own folder.
+Silvex 无法写入自己的文件夹。
+Silvex не может записывать в собственную папку.
+يتعذّر على Silvex الكتابة في مجلده.
+Silvex ne peut pas écrire dans son propre dossier.
+Silvex अपने फ़ोल्डर में नहीं लिख सकता।
+Silvexは自身のフォルダに書き込めません。
+Silvex가 자체 폴더에 쓸 수 없습니다.
+Silvex no puede escribir en su propia carpeta.

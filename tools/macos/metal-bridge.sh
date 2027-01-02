@@ -708,7 +708,12 @@ static NTSTATUS init(void *p)
 #if SVX_HAVE_MFX_FG
             if (@available(macOS 26.0, *)) {
                 const char *opt = getenv("SVX_METALFX_FG_PROJECT");
-                fg_project_enabled = opt && !strcmp(opt, "1") && gpu_family == 1010;
+                // Measured on Apple family 10 only, so other GPUs keep MetalFX interpolation unless the player asks:
+                // SVX_METALFX_FG_PROJECT_ANY=1 takes the projected and settle steps on families 8 and 9 too.
+                const char *any = getenv("SVX_METALFX_FG_PROJECT_ANY");
+                BOOL family_ok = gpu_family == 1010 || (any && !strcmp(any, "1") && gpu_family >= 1008);
+                fg_project_enabled = opt && !strcmp(opt, "1") && family_ok;
+                if (fg_project_enabled && gpu_family != 1010) fprintf(stderr, "silvex_metal: FG projection on Apple family %d by request (SVX_METALFX_FG_PROJECT_ANY)\n", gpu_family - 1000);
                 fg_ui_split_enabled = fg_ui_split_env(fg_project_enabled, getenv("SVX_METALFX_FG_UI_SPLIT"));
             }
 #endif

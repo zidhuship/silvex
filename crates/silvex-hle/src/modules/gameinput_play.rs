@@ -409,8 +409,9 @@ impl Play {
                 mouse_stick.1
             },
         };
-        // With the mouse flying, I / J / K / L are neither the camera nor the stick.
-        let mouse_flies = option(Control::FlightMouse, "flight_mouse") != 0.0;
+        // While the mouse flies a plane, I / J / K / L are neither the camera nor the stick. On foot and in a car the
+        // mouse flies nothing, and they are the right stick beside it.
+        let mouse_flies = flying && option(Control::FlightMouse, "flight_mouse") != 0.0;
         let free: Vec<u8> = down.iter().copied().filter(|vk| !(mouse_flies && b"IJKL".contains(vk))).collect();
         let free_value = |action: &str| f32::from(u8::from(map.held(action, &free)));
         let free_axis = |plus: &str, minus: &str| free_value(plus) - free_value(minus);
@@ -830,6 +831,11 @@ mod tests {
         let mut play = Play { bindings: Bindings::parse("flight_mouse = 0"), ..Default::default() };
         let (pad, _) = play.apply(PadState::default(), &[b'K'], PILOT, (0.0, 90.0), 0);
         assert_eq!(pad.left_y, -1.0);
+        // On foot and at the wheel the mouse flies nothing: the same keys turn the camera, with mouse flight on.
+        for title in [FOOT, WHEEL] {
+            let (pad, _) = Play::default().apply(PadState::default(), &[b'L', b'I'], title, (0.0, 0.0), 0);
+            assert_eq!((pad.right_x, pad.right_y), (1.0, 1.0));
+        }
     }
 
     #[test]

@@ -23,6 +23,7 @@ pub mod fidelityfx;
 #[cfg(windows)]
 pub mod files;
 pub mod gameinput;
+pub mod held_clock;
 pub mod kernel;
 #[cfg(windows)]
 pub mod lifecycle;
@@ -86,6 +87,11 @@ pub(crate) fn all() -> Vec<HleModule> {
     #[cfg(windows)]
     all.push(net::module());
     all.push(rpcrt4::module());
+    // macOS port: the title's clock, which a launcher can hold while it suspends the game.
+    #[cfg(windows)]
+    if held_clock::on() {
+        all.push(held_clock::module());
+    }
     #[cfg(windows)]
     all.push(xmem::module());
     #[cfg(windows)]

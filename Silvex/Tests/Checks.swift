@@ -1645,6 +1645,25 @@ import Foundation
         lib.endGame()
         precondition(ModLibrary(place).mods == lib.mods)
         try lib.turn(false); precondition(lib.active == nil); try lib.turn(true)
+        // Where a mod came from is kept. Newer files put in the same place are seen and taken by a refresh, with the
+        // player's settings as they were; an archive is read as one file, and a place that is gone is no update.
+        precondition(lib.fresh(lib.mods[0]) == .same && lib.mods[0].origin == nil && lib.fresh(lib.mods[1]) == .same && lib.stale().isEmpty)
+        _ = try put("kept/Raft/mods/Raft.asi",plugin(version:(2,0))); _ = try put("kept/Raft/mods/Raft.ini",Data("a = 1".utf8))
+        try holds(lib.add(down.appendingPathComponent("kept/Raft")) == ["Raft"])
+        let raft = lib.mods[2].id, raftOwn = lib.on.appendingPathComponent("Raft.ini")
+        try Data("a = 2".utf8).write(to:raftOwn)
+        _ = try put("kept/Raft/mods/Raft.ini",Data("a = 3".utf8))
+        precondition(lib.stale().isEmpty && lib.mods[2].origin?.hasSuffix("/kept/Raft/mods") == true)
+        _ = try put("kept/Raft/mods/Raft.asi",plugin("more",version:(2,1)))
+        _ = try put("one/Boat.asi",plugin("new"))
+        precondition(Set(lib.stale()) == [raft,lib.mods[1].id] && lib.fresh(lib.mods[0]) == .same)
+        try holds(Set(lib.refresh()) == ["Raft","Boat"])
+        try holds(lib.stale().isEmpty && lib.mods.count == 3 && lib.mods[2].id == raft && lib.mods[2].version == "2.1" && String(contentsOf:raftOwn,encoding:.utf8) == "a = 2")
+        try holds(Data(contentsOf:lib.on.appendingPathComponent("Boat.asi")) == plugin("new") && ModLibrary(place).mods == lib.mods)
+        try fm.removeItem(at:down.appendingPathComponent("kept"))
+        precondition(lib.fresh(lib.mods[2]) == .gone && lib.stale().isEmpty)
+        let before = try JSONDecoder().decode(Mod.self,from:Data(#"{"id":"\#(UUID().uuidString)","name":"Old","files":["Old.dll"],"plugins":["Old.dll"],"enabled":true,"needsHost":false}"#.utf8))
+        precondition(before.source == nil && lib.fresh(before) == .unknown)
         // Two that bring the same file.
         _ = try put("clash/Other.dll",plugin()); _ = try put("clash/BigBoat.ini",Data())
         refused(&lib,down.appendingPathComponent("clash"),"Big Boat already brings")
@@ -1668,7 +1687,7 @@ import Foundation
         for mod in lib.mods { try lib.remove(mod.id) }
         try holds(lib.mods.isEmpty && !on("BigBoat.dll") && !on("ViceHook.dll") && fm.contentsOfDirectory(atPath:lib.on.path).isEmpty)
         try holds(!fm.contentsOfDirectory(atPath:place.path).contains { $0.hasPrefix(".adding") })
-        print("PASS · mods are unpacked safely, switched on and off with their settings, and explained when they cannot work")
+        print("PASS · mods are unpacked safely, switched on and off with their settings, refreshed from where they are kept, and explained when they cannot work")
     }
     static func updateTests(_ base: URL) throws {
         func answer(_ tag: String,digest: String? = "sha256:" + String(repeating:"a",count:64),url: String = "https://github.com/zidhuship/silvex/releases/download/v9/Silvex.dmg") -> Data {

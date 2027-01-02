@@ -225,6 +225,8 @@ enum Session {
     @Published var clearing = false
     @Published var mods = ModLibrary()
     @Published var modNote = ""
+    /// The mods whose own folder or download holds newer files than Silvex copied.
+    @Published var modUpdates = Set<UUID>()
     /// The saves the game has now, and the .svx files in Silvex's own folder.
     @Published var currentSave: SaveInfo?
     @Published var saveCopies = [SaveCopyFile]()
@@ -352,6 +354,35 @@ enum Session {
                 self.busy = ""
                 self.mods = next
                 if !names.isEmpty { self.modNote = "Added \(names.joined(separator:", "))." }
+                if let failed { self.problem = failed }
+                self.checkMods()
+            }
+        }
+    }
+    /// Reads every mod's place again. Large plugins are hashed, so not on the main thread.
+    func checkMods() {
+        guard !isPreview else { return }
+        let now = mods
+        DispatchQueue.global(qos:.utility).async {
+            let stale = Set(now.stale())
+            DispatchQueue.main.async { if self.modUpdates != stale { self.modUpdates = stale } }
+        }
+    }
+    func refreshMods() {
+        guard !locked, !isPreview, modernEngine, !modUpdates.isEmpty else { return }
+        modNote = ""
+        busy = "Adding the mod…"
+        var next = mods
+        DispatchQueue.global(qos:.userInitiated).async {
+            let before = next
+            var names = [String](), failed: String?
+            do { names = try next.refresh() } catch { next = before; failed = error.localizedDescription }
+            let stale = Set(next.stale())
+            DispatchQueue.main.async {
+                self.busy = ""
+                self.mods = next
+                self.modUpdates = stale
+                if !names.isEmpty { self.modNote = "Updated \(names.joined(separator:", "))." }
                 if let failed { self.problem = failed }
             }
         }

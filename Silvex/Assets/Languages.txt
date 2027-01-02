@@ -7072,6 +7072,56 @@ Added {a}.
 {a} 추가됨.
 Se añadió {a}.
 
+Check for Newer Files
+检查较新的文件
+Проверить новые файлы
+التحقق من وجود ملفات أحدث
+Rechercher des fichiers plus récents
+नई फ़ाइलें जाँचें
+新しいファイルを確認
+새 파일 확인
+Buscar archivos más recientes
+
+Refresh All ({1})
+全部刷新（{1}）
+Обновить все ({1})
+تحديث الكل ({1})
+Tout actualiser ({1})
+सभी रीफ़्रेश करें ({1})
+すべて更新（{1}）
+모두 새로 고침 ({1})
+Actualizar todo ({1})
+
+Mods you added from a folder or a file are read there again. Put a newer version in the same place, then refresh.
+从文件夹或文件添加的模组会在原处重新读取。将新版本放在同一位置，然后刷新。
+Моды, добавленные из папки или файла, читаются там снова. Положите новую версию в то же место и обновите.
+تُقرأ التعديلات التي أضفتها من مجلد أو ملف من مكانها مرة أخرى. ضع إصدارًا أحدث في المكان نفسه ثم حدّث.
+Les mods ajoutés depuis un dossier ou un fichier y sont relus. Placez une version plus récente au même endroit, puis actualisez.
+फ़ोल्डर या फ़ाइल से जोड़े गए मॉड वहीं से फिर पढ़े जाते हैं। नया संस्करण उसी जगह रखें, फिर रीफ़्रेश करें।
+フォルダまたはファイルから追加したModは、その場所から再度読み込まれます。新しいバージョンを同じ場所に置いてから更新してください。
+폴더나 파일에서 추가한 모드는 그 위치에서 다시 읽습니다. 새 버전을 같은 위치에 넣은 다음 새로 고치세요.
+Los mods añadidos desde una carpeta o un archivo se vuelven a leer allí. Pon una versión más reciente en el mismo lugar y actualiza.
+
+Newer files are where you keep it. Refresh to use them.
+存放位置有较新的文件。刷新即可使用。
+Там, где он хранится, есть новые файлы. Обновите, чтобы использовать их.
+توجد ملفات أحدث في مكان حفظه. حدّث لاستخدامها.
+Des fichiers plus récents se trouvent là où vous le gardez. Actualisez pour les utiliser.
+जहाँ आप इसे रखते हैं वहाँ नई फ़ाइलें हैं। उन्हें इस्तेमाल करने के लिए रीफ़्रेश करें।
+保存場所に新しいファイルがあります。更新すると使用されます。
+보관 위치에 새 파일이 있습니다. 새로 고치면 사용됩니다.
+Hay archivos más recientes donde lo guardas. Actualiza para usarlos.
+
+Updated {a}.
+已更新 {a}。
+Обновлено: {a}.
+تم تحديث {a}.
+{a} mis à jour.
+{a} अपडेट किया गया।
+{a} を更新しました。
+{a} 업데이트됨.
+Se actualizó {a}.
+
 Adding the mod…
 正在添加模组…
 Добавление мода…

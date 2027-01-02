@@ -7,6 +7,7 @@ struct ModsPage: View {
     @LocalState private var over = false
     private func detail(_ mod:Mod) -> String {
         if store.mods.lacksHost(mod) { return "Needs ViceHook. Add its ViceHook.dll here too." }
+        if store.modUpdates.contains(mod.id) { return "Newer files are where you keep it. Refresh to use them." }
         if !mod.enabled { return "Off" }
         switch mod.last {
         case .loaded: return "Loaded in the last game"
@@ -61,13 +62,19 @@ struct ModsPage: View {
                     Row(title:"ViceHook \(store.mods.hostVersion ?? "")",detail:"Loads by itself when a mod needs it. The newest one you added is kept.") { EmptyView() }
                 }
                 if !store.modNote.isEmpty { Text(tr:store.modNote).font(.system(size:13,weight:.medium)).padding(.top,14) }
-                Button(tr("Show in Finder")) { store.showMods() }.glassButton().padding(.top,16)
+                HStack(spacing:10) {
+                    Button(tr("Show in Finder")) { store.showMods() }
+                    Button(tr(store.modUpdates.isEmpty ? "Check for Newer Files" : "Refresh All (\(store.modUpdates.count))")) { if store.modUpdates.isEmpty { store.checkMods() } else { store.refreshMods() } }
+                        .disabled(store.locked).help(tr("Mods you added from a folder or a file are read there again. Put a newer version in the same place, then refresh."))
+                }.glassButton().padding(.top,16)
             }
             Heading("What works","checkmark.seal.fill")
             Note("Plugins that change how the game plays: .dll and .asi files, also ones made for ViceHook. The game has to be the version the mod was made for.")
             Note("What does not: mods that replace files inside the game (.rpf), and ones for Windows graphics such as ReShade.")
             Note("A mod is a program. It can read the files on your Mac and use the internet, so add only mods you trust. Back up your saves first, and turn mods off if the game stops.")
         }
+        .onAppear { store.checkMods() }
+        .onReceive(NotificationCenter.default.publisher(for:NSApplication.didBecomeActiveNotification)) { _ in store.checkMods() }
         .dropDestination(for:URL.self) { urls,_ in store.addMods(urls); return !urls.isEmpty } isTargeted: { over = $0 }
     }
 }

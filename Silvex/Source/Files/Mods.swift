@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import CryptoKit
 
 /// One mod the player added. Its files are in `ModLibrary.on` while it is on, and in a folder of its own while it is off.
 struct Mod: Codable, Identifiable, Equatable {
@@ -14,6 +15,12 @@ struct Mod: Codable, Identifiable, Equatable {
     var needsHost = false
     /// What the engine said about it in the last game.
     var last: Seen?
+    /// What the player added: an archive, a folder or a single plugin. Nil for a mod added before Silvex kept it.
+    var source: String?
+    /// The folder there that the mod's files were copied from. Nil when they came out of an archive.
+    var origin: String?
+    /// What those files were when they were copied, to see later that the player put newer ones in their place.
+    var stamp: String?
     var settings: [String] { files.filter { ["ini","cfg","toml"].contains(($0 as NSString).pathExtension.lowercased()) } }
 }
 
@@ -139,6 +146,42 @@ struct ModLibrary {
         }
     }
 
+    // MARK: Where a mod came from
+
+    /// Whether the place a mod was added from now holds something else than was copied.
+    enum Fresh: Equatable { case unknown, same, newer, gone }
+    /// One value for the files a mod was copied from: their names and contents. The player's settings are not in it.
+    static func stamp(_ files: [String],in folder: URL) -> String? {
+        var hash = SHA256()
+        for name in files.sorted() {
+            guard let data = try? Data(contentsOf:folder.appendingPathComponent(name),options:.mappedIfSafe) else { return nil }
+            hash.update(data:Data(name.utf8)); hash.update(data:Data([0])); hash.update(data:data)
+        }
+        return hash.finalize().map { String(format:"%02x",$0) }.joined()
+    }
+    private static func counted(_ mod: Mod) -> [String] { let own = Set(mod.settings); return mod.files.filter { !own.contains($0) } }
+    private static func now(_ mod: Mod) -> String? {
+        guard let source = mod.source else { return nil }
+        if let origin = mod.origin { return stamp(counted(mod),in:URL(fileURLWithPath:origin,isDirectory:true)) }
+        let file = URL(fileURLWithPath:source)
+        return stamp([file.lastPathComponent],in:file.deletingLastPathComponent())
+    }
+    /// Reads the files, so not for the main thread with large mods.
+    func fresh(_ mod: Mod) -> Fresh {
+        guard mod.source != nil, let stamp = mod.stamp else { return .unknown }
+        guard let now = Self.now(mod) else { return .gone }
+        return now == stamp ? .same : .newer
+    }
+    /// The mods whose place holds newer files.
+    func stale() -> [UUID] { list.mods.filter { fresh($0) == .newer }.map(\.id) }
+    /// Adds again, from where each came, the mods whose files there changed. Settings stay, as with any update.
+    @discardableResult mutating func refresh() throws -> [String] {
+        var sources = [String](), names = [String]()
+        for mod in list.mods where fresh(mod) == .newer { if let source = mod.source, !sources.contains(source) { sources.append(source) } }
+        for source in sources { names += try add(URL(fileURLWithPath:source)) }
+        return names
+    }
+
     // MARK: Adding
 
     /// Adds what is in a .zip, .7z or .rar, a folder, or a single .dll or .asi. Returns the names, for the message.
@@ -175,8 +218,13 @@ struct ModLibrary {
             let own = plugins.map { ($0 as NSString).lastPathComponent }.sorted()
             var needs = false
             for name in own where Self.mentionsHost(from.appendingPathComponent(name)) { needs = true }
-            let mod = Mod(name:Self.title(own[0]),version:Self.version(of:from.appendingPathComponent(own[0])),
+            var mod = Mod(name:Self.title(own[0]),version:Self.version(of:from.appendingPathComponent(own[0])),
                           files:own + files.filter { !own.contains($0) }.sorted(),plugins:own,needsHost:needs)
+            // Where it came from, and what was there: a folder or a plugin is read again later, an archive as one file.
+            let packed = !isFolder.boolValue && !single
+            mod.source = url.standardizedFileURL.path
+            mod.origin = packed ? nil : from.standardizedFileURL.path
+            mod.stamp = packed ? Self.stamp([url.lastPathComponent],in:url.deletingLastPathComponent()) : Self.stamp(Self.counted(mod),in:from)
             try place(mod,from:from)
             added.append(mod.name)
         }

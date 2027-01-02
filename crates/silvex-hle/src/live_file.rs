@@ -56,6 +56,8 @@ fn apply(a: &Asked, was: &Asked) {
 
 /// Starts the thread that looks. Call after the switches were read and the hooks placed.
 pub fn start() {
+    // Read in the program's file by a launcher, to know what this build can do.
+    tracing::info!("can: SILVEX_LOOK_BESIDE_MOUSE");
     if !on() {
         return;
     }

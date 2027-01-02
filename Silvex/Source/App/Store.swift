@@ -86,25 +86,25 @@ enum Report {
 
 // Drain both output streams, retaining only the last diagnostic and real sample lines.
 enum Session {
-    static func run(_ job: Job, setup: Bool = false, output: (String) -> Void = { _ in }, queue: @escaping (ShaderTick) -> Void = { _ in }, load: @escaping (ShaderLoad) -> Void = { _ in }, sample: @escaping (Sample) -> Void) throws {
-        let task = job.process()
-        let start = Date()
-        defer { Running.end(); Running.sweep(since:start) }
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = pipe
-        try task.run()
-        Running.begin(task.processIdentifier)
-        pipe.fileHandleForWriting.closeFile()
+    /// What a game says goes to this file, not to a pipe that ends with Silvex: a game that is suspended while Silvex quits
+    /// would find nobody listening when it runs again, and the next thing it said could end it. The next Silvex reads on here.
+    static let kept = Library.directory.appendingPathComponent("Session.out")
+
+    /// What a game or setup says, line by line, and what is kept of it for a failure.
+    private final class Heard {
+        let output: (String) -> Void, queue: (ShaderTick) -> Void, load: (ShaderLoad) -> Void, sample: (Sample) -> Void
         var line = Data()
         var last = "", crashed = false, lines = [String]()
         // What came right before a crash and its first lines. A game's own crash report pushes them out of the last lines.
         var fall = [String](), after = 0
+        init(output: @escaping (String) -> Void, queue: @escaping (ShaderTick) -> Void, load: @escaping (ShaderLoad) -> Void, sample: @escaping (Sample) -> Void) {
+            self.output = output; self.queue = queue; self.load = load; self.sample = sample
+        }
         // The engine's own log lines start with a time, sometimes after a colour code. They explain nothing to a player.
-        func log(_ text: String) -> Bool {
+        private func log(_ text: String) -> Bool {
             text.range(of:"^(\u{1B}\\[[0-9;]*m)*[0-9]{4}-[0-9]{2}-[0-9]{2}T",options:.regularExpression) != nil
         }
-        func consume(_ chunk: Data) {
+        private func consume(_ chunk: Data) {
             let text = String(decoding:chunk,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
             output(text)
             let tick = ShaderTick.read(text)
@@ -123,9 +123,7 @@ enum Session {
                 if lines.count > 200 { lines.removeFirst(100) }
             }
         }
-        while true {
-            let data = pipe.fileHandleForReading.availableData
-            if data.isEmpty { break }
+        func feed(_ data: Data) {
             line.append(data)
             while let n = line.firstIndex(of:10) {
                 consume(line[..<n])
@@ -133,11 +131,68 @@ enum Session {
             }
             if line.count > 8192 { line.removeAll() }
         }
-        if !line.isEmpty { consume(line) }
+        func finish() { if !line.isEmpty { consume(line); line.removeAll() } }
+    }
+    /// Reads a file that grows, from a place in it, until nothing is alive that could write more. Looks ten times a second
+    /// for more, and once a second whether the writer is still there.
+    private static func tail(_ url: URL, from: UInt64, heard: Heard, alive: () -> Bool) {
+        let file = try? FileHandle(forReadingFrom:url)
+        try? file?.seek(toOffset:from)
+        var idle = 0
+        // A pool per read: this thread has none of its own, and what a read leaves behind would stay until the game ends.
+        while autoreleasepool(invoking:{
+            if let data = try? file?.read(upToCount:65536), !data.isEmpty { heard.feed(data); idle = 0; return true }
+            idle += 1
+            if idle % 10 == 0, !alive() {
+                // What it said last, between the look for more and its end.
+                if let data = try? file?.read(upToCount:1 << 20), !data.isEmpty { heard.feed(data) }
+                return false
+            }
+            usleep(100_000)
+            return true
+        }) { }
+        heard.finish()
+    }
+    /// The game an earlier Silvex started and left suspended: what it says from now on, until it has ended. Its exit code
+    /// went to nobody, so an end is an end.
+    static func adopt(_ url: URL = kept, from: UInt64, alive: () -> Bool, output: @escaping (String) -> Void = { _ in }, queue: @escaping (ShaderTick) -> Void = { _ in }, load: @escaping (ShaderLoad) -> Void = { _ in }, sample: @escaping (Sample) -> Void) {
+        tail(url,from:from,heard:Heard(output:output,queue:queue,load:load,sample:sample),alive:alive)
+    }
+    /// With `kept`, what the program says is written to that file and read from there, and the session ends with the program
+    /// Silvex started. Without, through a pipe, until everything that could write to it has ended.
+    static func run(_ job: Job, setup: Bool = false, kept: URL? = nil, output: @escaping (String) -> Void = { _ in }, queue: @escaping (ShaderTick) -> Void = { _ in }, load: @escaping (ShaderLoad) -> Void = { _ in }, sample: @escaping (Sample) -> Void) throws {
+        let task = job.process()
+        let start = Date()
+        defer { Running.end(); Running.sweep(since:start) }
+        let pipe = Pipe()
+        if let kept {
+            // Emptied for each game. Every process of the game writes at its end.
+            let file = open(kept.path,O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_NOFOLLOW | O_CLOEXEC,0o600)
+            guard file >= 0 else { throw Problem("Silvex cannot write in its own folder.") }
+            let handle = FileHandle(fileDescriptor:file,closeOnDealloc:true)
+            task.standardOutput = handle
+            task.standardError = handle
+        } else {
+            task.standardOutput = pipe
+            task.standardError = pipe
+        }
+        try task.run()
+        Running.begin(task.processIdentifier)
+        pipe.fileHandleForWriting.closeFile()
+        let heard = Heard(output:output,queue:queue,load:load,sample:sample)
+        if let kept { tail(kept,from:0,heard:heard) { task.isRunning } }
+        else {
+            while true {
+                let data = pipe.fileHandleForReading.availableData
+                if data.isEmpty { break }
+                heard.feed(data)
+            }
+            heard.finish()
+        }
         task.waitUntilExit()
         if task.terminationStatus != 0 {
-            if crashed { throw Problem("The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.",lines:["The crash:"] + fall + ["","The end:"] + lines.suffix(100)) }
-            throw Problem(Report.reason(last,lines:lines,setup:setup,code:task.terminationStatus),lines:lines.suffix(100))
+            if heard.crashed { throw Problem("The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.",lines:["The crash:"] + heard.fall + ["","The end:"] + heard.lines.suffix(100)) }
+            throw Problem(Report.reason(heard.last,lines:heard.lines,setup:setup,code:task.terminationStatus),lines:heard.lines.suffix(100))
         }
     }
 }
@@ -592,8 +647,9 @@ enum Session {
         guard tracking else { return }
         // Nobody sees Silvex behind a full-screen game, so nothing is drawn then. The log and the pacing go on.
         if seen || sample == nil { sample = value }
+        if held == .resuming { held = Suspend.next(held,.frame) }
         if let now = Hardware.gpu() { gpuMean = gpuMean.map { $0 * 0.9 + Double(now) * 0.1 } ?? Double(now) }
-        keepSteady(value)
+        if Date() >= steadyAfter { keepSteady(value) }
         if ahead != nil { ahead = nil }
         sampleAt = Date()
         log.add(value,note:logNote)
@@ -620,6 +676,21 @@ enum Session {
     @Published var waiting = false
     @Published var installing = false
     @Published var stopping = false
+    /// A game stopped where it is, to go on later. See `Suspend`.
+    @Published private(set) var held = Suspend.Phase.playing
+    private(set) var heldSince: Date?
+    /// What to tell the player while a game is suspended: macOS may restart by itself and end it.
+    private(set) var restartWarning: String?
+    /// The engine said that the game's clock stands. Older engines cannot, and the game then finds the time gone by.
+    private(set) var clockHeld = false
+    /// The same word for the thread that waits for it before it stops the game.
+    private let holdAnswer = Suspend.Answer()
+    /// Whether this session's engine takes its own window away when it holds. Nil until it was looked up.
+    private var engineAnswers: Bool?
+    /// The engine took the suspended game's window and its icon in the Dock away. Otherwise both are still macOS's to show.
+    private(set) var hiddenByEngine = false
+    /// Steady play reads nothing until then: the first readings after a stop cover the stop.
+    private var steadyAfter = Date.distantPast
     @Published var autoPlay = false
     var pendingGame: UUID?
     @Published var requirement: Requirement?
@@ -714,6 +785,9 @@ enum Session {
     var readyLabel: String {
         if installing { return setupProgress.summary }
         if tracking {
+            if held == .suspending { return "Suspending" }
+            if held == .suspended { return "Suspended · " + Suspend.length(since:heldSince ?? Date()) + " · Resume to go on from this frame" }
+            if held == .resuming { return "Resuming" }
             if measuring {
                 return benchmark.started ? "Benchmark · \(SetupProgress.clock(Int(benchmark.seconds))) / \(SetupProgress.clock(benchmark.length.rawValue))" : "Benchmark · waiting for shaders"
             }
@@ -758,6 +832,7 @@ enum Session {
             let step = UserDefaults.standard.object(forKey:"GuideStep") as? Int
             if Self.wantsGuide(library,seen:UserDefaults.standard.bool(forKey:"GuideSeen"),step:step) { guide = max(0,min(4,step ?? 0)) }
             lookForEarlier()
+            adoptSuspended()
             Running.clean()
         } catch {
             problem = "Cannot read Library.json. Your original file will be preserved. \(error.localizedDescription)"
@@ -987,7 +1062,7 @@ enum Session {
         // time to start, but still dismiss the panel if no readings arrive.
         DispatchQueue.main.asyncAfter(deadline:.now()+90) { [weak self] in
             guard let self, self.sessionID == id, self.tracking, self.shaders.latest == nil, self.loading == nil, self.ahead == nil,
-                  Date().timeIntervalSince(self.launchStart) >= 89 else { return }
+                  self.held == .playing, Date().timeIntervalSince(self.launchStart) >= 89 else { return }
             self.missing = true
             self.waiting = false
         }
@@ -1017,7 +1092,109 @@ enum Session {
             : confirm("Stop the game?","Anything since your last save is lost. Use this when the game no longer responds.",button:"Stop") else { return }
         guard stoppable, setup == installing else { return }
         stopping = true
+        // A stopped process hears nothing, not even that it should end.
+        if held != .playing { Suspend.resume() }
         Running.stop()
+    }
+    /// Not while every shader is made before the game, nor during a benchmark, which the stop would spoil.
+    var suspendable: Bool { tracking && !stopping && !isPreview && held == .playing && loading == nil && !measuring }
+    var resumable: Bool { tracking && !stopping && held == .suspended }
+    /// Stops the game where it is. It keeps its frame and its state in memory, and its clock where the engine can hold it.
+    func suspend() {
+        guard suspendable, Running.playing() > 1 else { return }
+        let id = sessionID
+        held = Suspend.next(held,.ask)
+        clockHeld = false
+        holdAnswer.value = false
+        // Asks the engine to hold the game's clock, and a newer one to take its window away. One that does not know the line
+        // leaves it out.
+        writeLive()
+        // The game gives the mouse back when it is no longer in front. Stopped while it holds it, nobody could.
+        NSApp?.activate(ignoringOtherApps:true)
+        // Silvex's own window says what happens meanwhile.
+        page = .play
+        NSApp?.windows.first { $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+        let root = Running.playing(), answer = holdAnswer, known = engineAnswers, engine = game?.linked == true ? "" : library.engine
+        DispatchQueue.global(qos:.userInitiated).async {
+            // Looked up once for a session. An engine that cannot answer is not waited for.
+            let answers = known ?? Suspend.answers(engine:engine)
+            var asked: NSRunningApplication?
+            // A stopped window keeps its last picture and answers nothing. The engine takes it off the screen and says so,
+            // and the processes are stopped then. With an engine that cannot, or does not in time, macOS is asked to hide the
+            // game's app, and the processes are stopped only once macOS says it is gone.
+            let (stopped,window) = Suspend.answerThenStop(answers:answers,heard:{ answer.value },stop:{ Suspend.stop(root:root,byEngine:true) }) { waited in
+                let app = Self.gameApp(), pid = app?.processIdentifier ?? 0
+                asked = app
+                return Suspend.hideThenStop(hide:app.map { app in { app.hide() } },
+                                            // A new look each time: one made earlier only changes with the main thread.
+                                            hidden:{ NSRunningApplication(processIdentifier:pid)?.isHidden == true },
+                                            least:max(0,0.4 - waited),stop:{ Suspend.stop(root:root) })
+            }
+            let app = asked
+            DispatchQueue.main.async {
+                if self.sessionID == id { self.engineAnswers = answers }
+                guard self.sessionID == id, self.tracking, !self.stopping, self.held == .suspending, let stopped else {
+                    // The game ended meanwhile, is being stopped for good, or nothing could be stopped.
+                    if stopped != nil { Suspend.resume() }
+                    app?.unhide()
+                    guard self.sessionID == id, self.held == .suspending else { return }
+                    self.held = Suspend.next(self.held,.failed)
+                    self.writeLive()
+                    if self.tracking, !self.stopping { self.status = "The game could not be suspended" }
+                    return
+                }
+                self.hiddenByEngine = window == nil
+                self.held = Suspend.next(self.held,.stopped)
+                self.heldSince = stopped.since
+                self.restartWarning = Suspend.warning(Suspend.restartRisk())
+                if self.sample != nil { self.sample = nil }
+                self.log.note("Suspended: \(stopped.pids.count) processes stopped, the game's clock " + (self.clockHeld ? "held by the engine" : "not held by this engine")
+                    + ", its window " + (window == nil ? "taken away by the engine" : (answers ? "not taken away by the engine in 2 s, and " : "")
+                                         + (window == .hidden ? "hidden" : window == Suspend.Window.none ? "not found" : window == .refused ? "would not hide" : "still there after 2 s")))
+            }
+        }
+    }
+    /// Lets the game go on from the frame it was stopped at.
+    func resume() {
+        guard resumable else { return }
+        let id = sessionID, since = heldSince ?? Date(), byEngine = hiddenByEngine
+        held = Suspend.next(held,.wake)
+        DispatchQueue.global(qos:.userInitiated).async {
+            let count = Suspend.resume()
+            // An engine that took its window away brings it back and comes forward by itself, once the line is gone.
+            let front = byEngine ? nil : Self.gameApp()
+            DispatchQueue.main.async {
+                guard self.sessionID == id, self.tracking else { return }
+                // After the processes run again, so that the engine sees the line go while its own threads run.
+                self.writeLive()
+                self.heldSince = nil
+                // What stood still is no sign of a lost engine.
+                self.queueDate = Date(); self.sampleAt = Date(); self.launchStart = Date()
+                self.steadyAfter = Date().addingTimeInterval(8)
+                self.log.note("Resumed after " + Suspend.length(since:since) + ": \(count) processes run again" + (byEngine ? ", its window brought back by the engine" : ""))
+                // Hidden since it was suspended, also by a Silvex before this one.
+                front?.unhide()
+                front?.activate(options:[.activateAllWindows])
+                DispatchQueue.main.asyncAfter(deadline:.now()+10) { [weak self] in
+                    guard let self, self.sessionID == id, self.held == .resuming else { return }
+                    self.held = Suspend.next(self.held,.late)
+                }
+            }
+        }
+    }
+    func toggleSuspend() { if held == .suspended { resume() } else { suspend() } }
+    /// From the key that also works inside the game. A sound says that it was heard: the game's picture only stands still.
+    func pressedSuspendKey() {
+        guard suspendable || resumable else { return }
+        toggleSuspend()
+        NSSound(named:held == .resuming ? "Pop" : "Tink")?.play()
+    }
+    func heardHold(_ on: Bool) { if tracking { clockHeld = on; holdAnswer.value = on } }
+    /// The game's window belongs to one of Wine's processes, which macOS lists as an app.
+    private nonisolated static func gameApp() -> NSRunningApplication? {
+        let parents = Running.parents()
+        let mine = Set(Running.family(of:Running.playing(),in:parents) + Running.strays(under:Library.directory,in:parents))
+        return NSWorkspace.shared.runningApplications.first { mine.contains($0.processIdentifier) && $0.activationPolicy == .regular }
     }
     /// Skip closes the panel. While every shader is being made, it starts the game with those made so far.
     func skipWaiting() {
@@ -1040,6 +1217,15 @@ enum Session {
         library.edit { $0.history = []; $0.playTime = nil; $0.lastPlay = nil }
     }
     func endTracking() {
+        held = Suspend.next(held,.ended)
+        heldSince = nil
+        clockHeld = false
+        holdAnswer.value = false
+        engineAnswers = nil
+        hiddenByEngine = false
+        steadyAfter = .distantPast
+        // Nothing of an ended game is left to wake.
+        try? FileManager.default.removeItem(at:Suspend.file)
         steady = nil
         pacing = nil
         gpuMean = nil
@@ -1076,7 +1262,8 @@ enum Session {
     /// Never into a linked game's session: that one follows its own settings.
     private func writeLive() {
         guard persistent, !isPreview, game?.linked != true else { return }
-        try? Data(((pacing?.file ?? "") + library.graphics.live + library.options.live).utf8).write(to:Library.live,options:.atomic)
+        // The engine holds the game's clock on this line, where it knows how. One that does not know the line leaves it out.
+        try? Data(((pacing?.file ?? "") + library.graphics.live + library.options.live + Suspend.live(held)).utf8).write(to:Library.live,options:.atomic)
     }
     private func startSteady() {
         guard persistent, !isPreview else { return }
@@ -1121,6 +1308,8 @@ enum Session {
         if tracking && !missing && shaders.latest == nil {
             launchSeconds = max(0,Int(Date().timeIntervalSince(launchStart)))
         }
+        // A suspended game says nothing, and is not lost.
+        if held != .playing { queueDate = Date(); sampleAt = Date() }
         if tracking, shaders.latest != nil, Date().timeIntervalSince(queueDate) > 15 {
             missing = true
             if measuring { cancelMeasurement(); status = "Benchmark stopped · missing shader data" }
@@ -1435,6 +1624,104 @@ enum Session {
         }
         wait(20)
     }
+    /// After a game or a check of the setup, however it ended.
+    private func sessionEnded(_ result: Result<Void,Error>, check: Bool, began: Date, withMods: Bool) {
+        let started = tracking
+        if !check { mods.endGame(); keepAfterGame(began) }
+        if started { endTracking() }
+        busy = ""
+        sample = nil
+        let stopped = stopping
+        stopping = false
+        if !check {
+            if case .failure(let error) = result { log.finish(stopped ? "Stopped by the player" : "Failed: \(error.localizedDescription)") } else { log.finish("Session ended") }
+            showLog()
+        }
+        if stopped, started {
+            // The player's choice, not a failure of these graphics.
+            library.endProfile(success:false)
+            status = "Session ended"
+            return
+        }
+        switch result {
+        case .success:
+            if !check { library.endProfile(success:true) }
+            verified = true
+            status = check ? "Setup checked" : "Session ended"
+        case .failure(let error):
+            if started {
+                recovery = game?.previous != nil
+                library.endProfile(success:false)
+            }
+            verified = false
+            status = "Check your setup"
+            let files = game.map { GameFile.Contents(beside:URL(fileURLWithPath:$0.path)) }
+            problemLog = Report.text(error.localizedDescription,lines:(files.map { [$0.summary] } ?? []) + ((error as? Problem)?.lines ?? []),game:game?.path)
+            problem = tr(error.localizedDescription) + (files.flatMap(\.problem).map { "\n\n" + tr($0) } ?? "") + (withMods ? "\n\n" + tr("Mods were on. Turn them off in Mods and play again, to see whether one of them is the cause.") : "")
+        }
+    }
+    /// When Silvex starts: the game an earlier Silvex left suspended is this one's running game again, still suspended, with
+    /// Resume and Stop. What it says is read on from the file it writes to.
+    private func adoptSuspended() {
+        switch Suspend.left() {
+        case .nothing: return
+        case .gone:
+            // Not a failure of these graphics.
+            library.endProfile(success:false)
+            recovery = false
+            status = "The suspended game is gone. It does not outlast a restart of the Mac."
+        case .held(let record,let stopped):
+            guard let root = record.root, let lease = try? PlayLease() else { return }
+            recovery = false
+            beginTracking()
+            waiting = false
+            page = .play
+            busy = "Engine running"
+            Running.begin(root.pid)
+            logPlay(); startSteady()
+            if stopped {
+                hiddenByEngine = record.byEngine == true
+                held = Suspend.next(held,.found)
+                heldSince = record.since
+                restartWarning = Suspend.warning(Suspend.restartRisk())
+                writeLive()
+                log.note("Found suspended since " + record.since.formatted(date:.abbreviated,time:.shortened) + ": \(record.pids.count) processes"
+                    + (hiddenByEngine ? ", its window taken away by the engine" : ""))
+            } else {
+                try? FileManager.default.removeItem(at:Suspend.file)
+                log.note("Found running: something else let the suspended game go on")
+            }
+            let began = Date(), withMods = activeMods != nil
+            let size = ((try? FileManager.default.attributesOfItem(atPath:Session.kept.path))?[.size] as? NSNumber)?.uint64Value ?? 0
+            DispatchQueue.global(qos:.userInitiated).async {
+                withExtendedLifetime(lease) {
+                    Session.adopt(from:size,alive:{ Suspend.same(root) },output:{ line in
+                        self.log.add(line)
+                        if let on = Suspend.heard(line) { DispatchQueue.main.async { self.heardHold(on) } }
+                        if withMods, line.contains("mods: ") { DispatchQueue.main.async { self.mods.heard(line) } }
+                    },queue:{ tick in
+                        DispatchQueue.main.async { self.receive(tick) }
+                    }) { value in
+                        DispatchQueue.main.async { self.handleSample(value) }
+                    }
+                }
+                Running.end()
+                Running.sweep(since:Date(timeIntervalSince1970:root.started - 1))
+                DispatchQueue.main.async { self.sessionEnded(.success(()),check:false,began:began,withMods:withMods) }
+            }
+        }
+    }
+    /// Before Silvex quits while a game is suspended: the game stays as it is, and what was played so far is written down.
+    func leaveSuspended() {
+        guard held == .suspended else { return }
+        if var played {
+            played.set = (game?.pendingProfile ?? library.graphics).title
+            library.edit { $0.keep(played) }
+        }
+        played = nil
+        log.note("Silvex quits. The game stays suspended" + (restartWarning.map { ". " + $0 } ?? ""))
+        log.save()
+    }
     func launch(check: Bool = false, approved: GameFile? = nil, asked: Bool = false) {
         guard !locked else { return }
         if !check && game == nil { add(); return }
@@ -1499,9 +1786,10 @@ enum Session {
                             self.beginTracking()
                         }
                     }
-                    try Session.run(job,output:{ line in
+                    try Session.run(job,kept:check ? nil : Session.kept,output:{ line in
                         guard !check else { return }
                         self.log.add(line)
+                        if let on = Suspend.heard(line) { DispatchQueue.main.async { self.heardHold(on) } }
                         if withMods, line.contains("mods: ") { DispatchQueue.main.async { self.mods.heard(line) } }
                         if let step = ShaderLoad.ahead(line) { DispatchQueue.main.async { self.receive(ahead:step) } }
                     },queue:{ tick in
@@ -1512,41 +1800,7 @@ enum Session {
                         DispatchQueue.main.async { self.handleSample(value) }
                     }
                 } }
-                DispatchQueue.main.async {
-                    let started = self.tracking
-                    if !check { self.mods.endGame(); self.keepAfterGame(began) }
-                    if started { self.endTracking() }
-                    self.busy = ""
-                    self.sample = nil
-                    let stopped = self.stopping
-                    self.stopping = false
-                    if !check {
-                        if case .failure(let error) = result { self.log.finish(stopped ? "Stopped by the player" : "Failed: \(error.localizedDescription)") } else { self.log.finish("Session ended") }
-                        self.showLog()
-                    }
-                    if stopped, started {
-                        // The player's choice, not a failure of these graphics.
-                        self.library.endProfile(success:false)
-                        self.status = "Session ended"
-                        return
-                    }
-                    switch result {
-                    case .success:
-                        if !check { self.library.endProfile(success:true) }
-                        self.verified = true
-                        self.status = check ? "Setup checked" : "Session ended"
-                    case .failure(let error):
-                        if started {
-                            self.recovery = self.game?.previous != nil
-                            self.library.endProfile(success:false)
-                        }
-                        self.verified = false
-                        self.status = "Check your setup"
-                        let files = self.game.map { GameFile.Contents(beside:URL(fileURLWithPath:$0.path)) }
-                        self.problemLog = Report.text(error.localizedDescription,lines:(files.map { [$0.summary] } ?? []) + ((error as? Problem)?.lines ?? []),game:self.game?.path)
-                        self.problem = tr(error.localizedDescription) + (files.flatMap(\.problem).map { "\n\n" + tr($0) } ?? "") + (withMods ? "\n\n" + tr("Mods were on. Turn them off in Mods and play again, to see whether one of them is the cause.") : "")
-                    }
-                }
+                DispatchQueue.main.async { self.sessionEnded(result,check:check,began:began,withMods:withMods) }
             }
         } catch {
             if !check { logPlay(); log.finish("Not started: \(error.localizedDescription)"); showLog() }

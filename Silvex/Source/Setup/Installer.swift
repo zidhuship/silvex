@@ -326,6 +326,14 @@ enum Installer {
         root != previous && FileManager.default.fileExists(atPath:previous.appendingPathComponent("target/wine-cx/lib/external/D3DMetal.framework").path)
     }
     static var ready: Bool { FileManager.default.fileExists(atPath:root.appendingPathComponent(".silvex-ready").path) }
+    /// Whether the engine's built program names this setting, and so knows it. About 18 MB to look through, so not on the
+    /// main thread.
+    static func knows(_ word: String, engine: String) -> Bool {
+        [EngineName.file,EngineName.fileBefore].contains { name in
+            (try? Data(contentsOf:URL(fileURLWithPath:engine + "/target/x86_64-pc-windows-gnullvm/release/\(name).exe"),options:.mappedIfSafe))?
+                .range(of:Data(word.utf8)) != nil
+        }
+    }
     static func hasBridge(at folder: URL) -> Bool {
         [EngineName.file,EngineName.fileBefore].contains { FileManager.default.fileExists(atPath:folder.appendingPathComponent("target/metal/x86_64-unix/\($0)_metal.so").path) }
     }

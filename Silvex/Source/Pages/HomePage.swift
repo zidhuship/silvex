@@ -5,6 +5,8 @@ struct HomePage: View {
     @ObservedObject var store: Store
     private var playTitle: String {
         if store.installing { return store.setupProgress.title }
+        // The game an hour or a day ago was suspended at goes on from this button, also after Silvex was quit meanwhile.
+        if store.held != .playing { return store.held == .suspended ? "Resume" : store.held == .suspending ? "Suspending" : "Resuming" }
         if store.locked { return store.busy }
         if store.game == nil { return "Add a Game" }
         if store.needsMetalUpdate || store.timingRequired || store.unfinishedEngine { return "Update and Play" }
@@ -45,11 +47,13 @@ struct HomePage: View {
     }
     private var actions:some View {
         HStack(spacing:14) {
-            Button { store.launch() } label: {
-                Label(tr(playTitle),systemImage:store.locked ? "hourglass" : store.game == nil ? "plus":"play.fill")
+            Button { if store.held == .suspended { store.resume() } else { store.launch() } } label: {
+                Label(tr(playTitle),systemImage:store.held == .suspended ? "play.fill" : store.locked ? "hourglass" : store.game == nil ? "plus":"play.fill")
             }.buttonStyle(GlassStyle(blue:true,size:.large))
-                .disabled(store.locked)
+                .disabled(store.locked && !store.resumable)
+            if store.held == .suspending || store.held == .resuming { ProgressView().controlSize(.small).accessibilityLabel(tr(playTitle)) }
             if store.tracking || store.installing { StopButton(store:store) }
+            if store.tracking { SuspendButton(store:store) }
             if !store.library.games.isEmpty || !store.allWindowsGames.isEmpty {
                 gameSwitcher
             }
@@ -108,7 +112,19 @@ struct HomePage: View {
     }
     private var session:some View {
         tile(store.tracking ? "Now" : "Last session","clock.fill",0xFF9F0A,link:"History",open:{ store.page = .activity }) {
-            if store.tracking, let sample = store.sample {
+            if store.tracking, store.held != .playing {
+                Text(tr:store.held == .resuming ? "Resuming" : store.held == .suspending ? "Suspending" : "Suspended").font(.system(size:20,weight:.semibold))
+                Text(tr:store.held == .suspended ? "For " + Suspend.length(since:store.heldSince ?? Date()) + ". The game holds this frame." : "The game goes on from the same frame.")
+                    .font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
+                // The game's icon stays in the Dock unless the engine took it away, and looks like Silvex's own.
+                let dock = store.held == .suspended && !store.hiddenByEngine
+                if dock { Text(tr:Suspend.dockNote).font(.system(size:11,weight:.medium)).foregroundStyle(Color.orange).lineLimit(2).help(tr(Suspend.dockNote)) }
+                if store.held == .suspended, let warning = store.restartWarning {
+                    Text(tr:warning).font(.system(size:11,weight:.medium)).foregroundStyle(Color.orange).lineLimit(dock ? 1 : 2).help(tr(warning))
+                } else if store.held == .suspended, !dock {
+                    Text(tr:store.clockHeld ? "Its clock stands still." : "Not a save, and gone if the Mac restarts.").font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
+                }
+            } else if store.tracking, let sample = store.sample {
                 Text(tr:String(format:"%.0f FPS on screen",sample.total)).font(.system(size:20,weight:.semibold)).monospacedDigit()
                 Text(tr:String(format:"%.0f rendered by the game",sample.real)).font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft)
                 if let steady = store.steady {
@@ -217,6 +233,18 @@ struct StopButton:View {
     var body:some View {
         Button { store.stop() } label: { Image(systemName:"stop.fill") }
             .buttonStyle(GlassStyle(size:.large,round:true)).disabled(!store.stoppable).help(tr("Stop")).accessibilityLabel(tr("Stop"))
+    }
+}
+
+/// Stops a running game where it is, and lets it go on from the same frame. Not a save.
+struct SuspendButton:View {
+    @ObservedObject var store:Store
+    var body:some View {
+        let held = store.held == .suspended || store.held == .resuming
+        return Button { store.toggleSuspend() } label: { Image(systemName:held ? "playpause.fill" : "pause.fill") }
+            .buttonStyle(GlassStyle(size:.large,round:true)).disabled(!(store.suspendable || store.resumable))
+            .help(tr(held ? "Resume from the frame the game was suspended at" : "Suspend: the game stops at this frame until you resume it. Not a save."))
+            .accessibilityLabel(tr(held ? "Resume" : "Suspend"))
     }
 }
 

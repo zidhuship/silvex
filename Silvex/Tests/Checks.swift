@@ -26,6 +26,7 @@ import Foundation
         try shortCodeTests()
         try airTests()
         try sweepTests(base)
+        try suspendTests(base)
         steadyTests()
         try counterTests()
         try newsTests(base)
@@ -1048,6 +1049,12 @@ import Foundation
         for text in ["Ray tracing","Hardware ray tracing","Sharp ray tracing","Use These","Motion blur","Darker while aiming"] {
             for language in Language.allCases { precondition(say(text,language) != nil,"\(text): \(language)") }
         }
+        // Suspend and resume, as the Play page shows them.
+        for text in ["Suspend","Resume","Suspended · 12 min · Resume to go on from this frame","For 1 h 5 min. The game holds this frame.","For less than a minute. The game holds this frame.",
+                     Suspend.dockNote,Suspend.warning("Install macOS updates") ?? "","The game could not be suspended"] {
+            for language in Language.allCases { precondition(say(text,language) != nil,"\(text): \(language)") }
+        }
+        precondition(say("For 12 min. The game holds this frame.",.french) == "Depuis 12 min. Le jeu garde cette image.")
         precondition(say("Something new",.arabic) == nil)
         precondition(say("864 × 480 to 1080p, 2x frames",.arabic)?.contains("\u{2066}864 × 480\u{2069}") == true)
         precondition(Language.current == .english && tr("Play") == "Play")
@@ -1910,6 +1917,220 @@ import Foundation
         precondition(Running.idle(under:folder,in:Running.parents(),now:later).isEmpty)
         script.terminate(); old.terminate()
         print("PASS · helpers a session leaves behind are ended, others are not")
+    }
+    /// A game stopped where it is and let go on. With stand-ins only: no game and no Wine is touched.
+    static func suspendTests(_ root: URL) throws {
+        typealias P = Suspend.Phase
+        // Each step in its turn, and nothing out of turn.
+        var phase = P.playing
+        for (event,want) in [(Suspend.Event.wake,P.playing),(.frame,.playing),(.stopped,.playing),(.ask,.suspending),(.ask,.suspending),(.wake,.suspending),
+                             (.stopped,.suspended),(.ask,.suspended),(.frame,.suspended),(.failed,.suspended),(.wake,.resuming),(.ask,.resuming),
+                             (.stopped,.resuming),(.frame,.playing),(.ask,.suspending),(.failed,.playing)] {
+            phase = Suspend.next(phase,event)
+            precondition(phase == want,"\(event) gave \(phase)")
+        }
+        precondition(Suspend.next(Suspend.next(.suspended,.wake),.late) == .playing)
+        for one in [P.playing,.suspending,.suspended,.resuming] { precondition(Suspend.next(one,.ended) == .playing) }
+        // The engine is asked to hold the clock for as long as the game is stopped, and no longer.
+        precondition(Suspend.live(.suspending) == "hold=1\n" && Suspend.live(.suspended) == "hold=1\n" && Suspend.live(.playing).isEmpty && Suspend.live(.resuming).isEmpty)
+        precondition(Suspend.heard("2026-12-30T10:00:00Z  INFO SILVEX_HOLD on") == true && Suspend.heard("INFO SILVEX_HOLD off held_ms=61234") == false && Suspend.heard("SILVEX_LIVE asked") == nil)
+        // The engine also says when the clock alone stands and runs. Only its word about the hold counts.
+        precondition(Suspend.heard("INFO SILVEX_HOLD clock stands") == nil && Suspend.heard("INFO SILVEX_HOLD clock runs held_ms=61234") == nil)
+        // Wine's server is stopped last and runs first. Never Silvex itself, and nobody twice.
+        let names: [pid_t:String] = [10:"zsh",11:"wineserver",12:"silvex.exe",13:"wineserver64",14:"winedevice.exe"]
+        precondition(Suspend.order([10,11,12,13,14,12,getpid(),0,1],names:names) == [10,12,14,11,13])
+        precondition(Suspend.order([],names:[:]).isEmpty)
+        precondition(Suspend.length(since:Date(timeIntervalSince1970:0),now:Date(timeIntervalSince1970:59)) == "less than a minute")
+        precondition(Suspend.length(since:Date(timeIntervalSince1970:0),now:Date(timeIntervalSince1970:3 * 3600 + 5 * 60)) == "3 h 5 min")
+
+        let fm = FileManager.default
+        let folder = root.appendingPathComponent("Held engine"), inside = folder.appendingPathComponent("drive_c"), record = root.appendingPathComponent("Suspended test.json")
+        try fm.createDirectory(at:inside,withIntermediateDirectories:true)
+        func start(_ tool: String,_ arguments: [String],in place: URL) throws -> Process {
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath:tool); task.arguments = arguments; task.currentDirectoryURL = place
+            task.standardOutput = FileHandle.nullDevice; task.standardError = FileHandle.nullDevice
+            try task.run()
+            return task
+        }
+        func wait(_ what: () -> Bool) -> Bool {
+            for _ in 0..<100 { if what() { return true }; usleep(50_000) }
+            return what()
+        }
+        // A game with two children, a helper that left the family but works in the engine's folder, and a stranger.
+        let game = try start("/bin/bash",["-c","sleep 90 & sleep 90 & wait"],in:root)
+        let helper = try start("/bin/sleep",["90"],in:inside), stranger = try start("/bin/sleep",["90"],in:root)
+        let started = [game,helper,stranger]
+        defer { for task in started { kill(task.processIdentifier,SIGKILL) }; try? fm.removeItem(at:record) }
+        precondition(wait { Running.family(of:game.processIdentifier,in:Running.parents()).count == 3 })
+        let family = Set(Running.family(of:game.processIdentifier,in:Running.parents()))
+        let mine = family.union([helper.processIdentifier])
+        guard let held = Suspend.stop(root:game.processIdentifier,under:folder,record:record) else { fatalError("Nothing was stopped") }
+        precondition(Set(held.pids.map(\.pid)) == mine && held.launcher == getpid())
+        precondition(wait { mine.allSatisfy(Suspend.isStopped) } && !Suspend.isStopped(stranger.processIdentifier) && !Suspend.isStopped(getpid()))
+        precondition(Suspend.read(record) == held)
+        // Stopped is not ended: the game is still there, and its record says since when.
+        precondition(game.isRunning && abs(held.since.timeIntervalSinceNow) < 30)
+        precondition(Suspend.resume(record:record) == 4 && wait { !mine.contains(where:Suspend.isStopped) } && !fm.fileExists(atPath:record.path))
+        precondition(Suspend.resume(record:record) == 0 && Suspend.left(record:record) == .nothing)
+        precondition(held.root?.pid == game.processIdentifier && Suspend.next(.playing,.found) == .suspended && Suspend.next(.suspended,.found) == .suspended)
+
+        // A number that macOS gave to another program since is left alone.
+        guard let again = Suspend.stop(root:game.processIdentifier,under:folder,record:record), wait({ mine.allSatisfy(Suspend.isStopped) }) else { fatalError("Not stopped again") }
+        var other = again
+        other.pids = again.pids.map { .init(pid:$0.pid,started:$0.started + 100) }
+        other.root = again.root.map { .init(pid:$0.pid,started:$0.started + 100) }
+        precondition(Suspend.wake(other) == 0)
+        usleep(100_000)
+        precondition(mine.allSatisfy(Suspend.isStopped))
+        // The next Silvex, after a quit: the game is there and stopped, and nothing about it changed by looking.
+        precondition(Suspend.left(record:record) == .held(again,stopped:true) && mine.allSatisfy(Suspend.isStopped) && fm.fileExists(atPath:record.path))
+        // After a restart of the Mac the numbers belong to nobody or to others: the record is cleared, never a stuck state, and
+        // no stranger hears of it.
+        try JSONEncoder().encode(other).write(to:record,options:.atomic)
+        precondition(Suspend.left(record:record) == .gone && !fm.fileExists(atPath:record.path) && Suspend.left(record:record) == .nothing)
+        precondition(mine.allSatisfy(Suspend.isStopped))
+        try Data("not a record".utf8).write(to:record)
+        precondition(Suspend.left(record:record) == .gone && !fm.fileExists(atPath:record.path))
+        // Its first process ended while Silvex was away: the helpers run again, to end by themselves.
+        var orphan = again
+        orphan.root = other.root
+        try JSONEncoder().encode(orphan).write(to:record,options:.atomic)
+        precondition(Suspend.left(record:record) == .gone && wait { !mine.contains(where:Suspend.isStopped) })
+        // Something else let it go on: it is found running.
+        try JSONEncoder().encode(again).write(to:record,options:.atomic)
+        precondition(Suspend.left(record:record) == .held(again,stopped:false))
+        try fm.removeItem(at:record)
+
+        // A Mac that installs updates by itself restarts at night. The player is told which switch does it.
+        precondition(Suspend.restartRisk(["AutomaticallyInstallMacOSUpdates":1,"CriticalUpdateInstall":1]) == "Install macOS updates")
+        precondition(Suspend.restartRisk(["AutomaticallyInstallMacOSUpdates":0,"CriticalUpdateInstall":true]) == "Install Security Responses and system files")
+        precondition(Suspend.restartRisk(["AutomaticDownload":1]) == nil && Suspend.restartRisk([:]) == nil && Suspend.restartRisk(nil) == nil)
+        precondition(Suspend.warning(nil) == nil && Suspend.warning("Install macOS updates")?.contains("“Install macOS updates”") == true)
+        // Quit by the player leaves the game suspended. A restart or a logout is refused.
+        precondition(!Suspend.endsSession(nil) && !Suspend.endsSession(0) && Suspend.endsSession(0x7265_7374) && Suspend.endsSession(0x6C6F_676F) && Suspend.endsSession(0x7368_7574))
+
+        // The window leaves before the processes are stopped, and a window that will not leave holds nothing up for long.
+        var clock = Date(timeIntervalSince1970:0), events = [String](), polls = 0
+        func tried(hides: Bool?,after: Int) -> (Suspend.Window,TimeInterval) {
+            clock = Date(timeIntervalSince1970:0); events = []; polls = 0
+            let (when,window) = Suspend.hideThenStop(hide:hides.map { answer in { () -> Bool in events.append("hide"); return answer } },
+                                                     hidden:{ polls += 1; events.append("look"); return polls > after },
+                                                     now:{ clock },sleep:{ clock.addTimeInterval($0) },stop:{ events.append("stop"); return clock.timeIntervalSince1970 })
+            precondition(events.last == "stop" && events.filter { $0 == "stop" }.count == 1 && events.first != "look")
+            return (window,when)
+        }
+        var (window,when) = tried(hides:true,after:3)
+        precondition(window == .hidden && events == ["hide","look","look","look","look","stop"] && when > 0.39 && when < 0.5)
+        (window,when) = tried(hides:true,after:20)
+        precondition(window == .hidden && when > 1 && when < 1.3)
+        (window,when) = tried(hides:true,after:.max)
+        precondition(window == .late && when > 1.99 && when < 2.11)
+        (window,when) = tried(hides:false,after:0)
+        precondition(window == .refused && events == ["hide","stop"] && abs(when - 0.4) < 0.001)
+        (window,when) = tried(hides:nil,after:0)
+        precondition(window == .none && events == ["stop"] && abs(when - 0.4) < 0.001)
+
+        // An engine that takes its own window away is waited for, and macOS is not asked to hide anything. One that stays
+        // silent, or cannot answer, gets the way above, the second without a wait.
+        func asked(answers: Bool,after: Int) -> (Suspend.Window?,TimeInterval,TimeInterval) {
+            clock = Date(timeIntervalSince1970:0); events = []; polls = 0
+            var waited = -1.0
+            let (when,window) = Suspend.answerThenStop(answers:answers,heard:{ polls += 1; events.append("heard"); return polls > after },
+                                                       now:{ clock },sleep:{ clock.addTimeInterval($0) },stop:{ events.append("stop"); return clock.timeIntervalSince1970 }) { time in
+                waited = time
+                return Suspend.hideThenStop(hide:{ events.append("hide"); return true },hidden:{ events.append("look"); return true },least:max(0,0.4 - time),
+                                            now:{ clock },sleep:{ clock.addTimeInterval($0) },stop:{ events.append("stop"); return clock.timeIntervalSince1970 })
+            }
+            precondition(events.last == "stop" && events.filter { $0 == "stop" }.count == 1)
+            return (window,when,waited)
+        }
+        var (taken,stoppedAt,waited) = asked(answers:true,after:15)
+        precondition(taken == nil && waited < 0 && !events.contains("hide") && !events.contains("look") && events.dropLast().allSatisfy { $0 == "heard" }
+                     && stoppedAt > 0.29 && stoppedAt < 0.4)
+        (taken,stoppedAt,waited) = asked(answers:true,after:0)
+        precondition(taken == nil && events == ["heard","stop"] && stoppedAt < 0.1)
+        (taken,stoppedAt,waited) = asked(answers:true,after:.max)
+        precondition(taken == .hidden && waited > 1.99 && waited < 2.05 && Array(events.suffix(3)) == ["hide","look","stop"] && events.dropLast(3).allSatisfy { $0 == "heard" }
+                     && stoppedAt > 2.1 && stoppedAt < 2.3)
+        (taken,stoppedAt,waited) = asked(answers:false,after:0)
+        precondition(taken == .hidden && waited == 0 && events == ["hide","look","stop"] && stoppedAt > 0.39 && stoppedAt < 0.5)
+        // What the engine said goes from the thread that reads it to the one that waits.
+        let word = Suspend.Answer()
+        precondition(!word.value); word.value = true; precondition(word.value)
+        // Which engine can: its built program names the setting.
+        let able = root.appendingPathComponent("Able engine"), built = able.appendingPathComponent("target/x86_64-pc-windows-gnullvm/release")
+        try fm.createDirectory(at:built,withIntermediateDirectories:true)
+        precondition(!Suspend.answers(engine:able.path) && !Suspend.answers(engine:""))
+        try Data("MZ\u{0}SILVEX_HOLD\u{0}other".utf8).write(to:built.appendingPathComponent("silvex.exe"))
+        precondition(!Suspend.answers(engine:able.path))
+        try (Data("MZ\u{0}".utf8) + Data(count:70_000) + Data("SILVEX_HOLD_WINDOW\u{0}".utf8)).write(to:built.appendingPathComponent("silvex.exe"))
+        precondition(Suspend.answers(engine:able.path))
+        // The record says who took the window, for the Silvex that finds the game later. One of an earlier Silvex says nothing.
+        let taking = try JSONEncoder().encode(Suspend.Held(launcher:1,since:Date(timeIntervalSince1970:0),pids:[],root:nil,byEngine:true))
+        let earlier = try JSONDecoder().decode(Suspend.Held.self,from:Data(#"{"launcher":1,"since":0,"pids":[]}"#.utf8))
+        let later = try JSONDecoder().decode(Suspend.Held.self,from:taking)
+        precondition(later.byEngine == true && earlier.byEngine == nil)
+
+        // What a game says is kept in a file: read as it comes, with the game's own end and exit code.
+        let script = root.appendingPathComponent("says.zsh"), out = root.appendingPathComponent("Session test.out")
+        try Data("print one; print -u2 two; sleep 0.3; print three; exit ${1:-0}\n".utf8).write(to:script)
+        var said = [String]()
+        try Session.run(Job(script:script,arguments:[],environment:[:]),kept:out,output:{ said.append($0) },sample:{ _ in })
+        precondition(said == ["one","two","three"] && (try? String(contentsOf:out,encoding:.utf8)) == "one\ntwo\nthree\n")
+        said = []
+        do { try Session.run(Job(script:script,arguments:["3"],environment:[:]),kept:out,output:{ said.append($0) },sample:{ _ in }); fatalError("An exit code was lost") } catch { }
+        precondition(said == ["one","two","three"] && (try? String(contentsOf:out,encoding:.utf8)) == "one\ntwo\nthree\n")
+
+        // Silvex quits while its game is suspended. As macOS starts apps: in a session of its own, with nobody above it there.
+        // The game stays, stopped, and what it writes to has no end that could close.
+        let quits = root.appendingPathComponent("quits.pl"), number = root.appendingPathComponent("writer.pid")
+        try Data(#"""
+        use POSIX;
+        my $silvex = fork();
+        if ($silvex) { waitpid($silvex,0); exit($? >> 8); }
+        POSIX::setsid() > 0 or exit(3);
+        my $game = fork();
+        if (!$game) {
+            open(STDIN,'<','/dev/null'); open(STDOUT,'>',$ARGV[0]); open(STDERR,'>&STDOUT');
+            exec('/bin/bash','-c','i=0; while :; do i=$((i+1)); echo "line $i"; sleep 0.05; done');
+        }
+        select(undef,undef,undef,0.6);
+        kill('STOP',$game);
+        select(undef,undef,undef,0.2);
+        open(my $file,'>',$ARGV[1]); print $file $game; close($file);
+        exit(0);
+        """#.utf8).write(to:quits)
+        let silvex = try start("/usr/bin/perl",[quits.path,out.path,number.path],in:root)
+        silvex.waitUntilExit()
+        guard silvex.terminationStatus == 0, let writer = pid_t(try String(contentsOf:number,encoding:.utf8)), let began = Running.started(writer) else { fatalError("No stand-in for a game") }
+        defer { kill(writer,SIGKILL) }
+        usleep(700_000)
+        func written() -> Int { ((try? String(contentsOf:out,encoding:.utf8)) ?? "").split(separator:"\n").count }
+        let before = written()
+        usleep(300_000)
+        precondition(Suspend.isStopped(writer) && before > 3 && written() == before)
+        // The next Silvex takes it on: it reads on where the game goes on, loses no line and reads none twice, and sees its end.
+        let first = Suspend.Held.One(pid:writer,started:began.timeIntervalSince1970)
+        let found = Suspend.Held(launcher:silvex.processIdentifier,since:Date(),pids:[first],root:first)
+        try JSONEncoder().encode(found).write(to:record,options:.atomic)
+        precondition(Suspend.left(record:record) == .held(found,stopped:true))
+        let size = ((try fm.attributesOfItem(atPath:out.path))[.size] as? NSNumber)?.uint64Value ?? 0
+        let lock = NSLock(), over = DispatchSemaphore(value:0)
+        var heard = [String]()
+        DispatchQueue.global().async {
+            Session.adopt(out,from:size,alive:{ Suspend.same(first) },output:{ line in lock.withLock { heard.append(line) } }) { _ in }
+            over.signal()
+        }
+        usleep(400_000)
+        precondition(lock.withLock { heard.isEmpty } && Suspend.resume(record:record) == 1)
+        precondition(wait { lock.withLock { heard.count >= 8 } })
+        kill(writer,SIGKILL)
+        precondition(over.wait(timeout:.now()+6) == .success)
+        let all = lock.withLock { heard }
+        precondition(all.enumerated().allSatisfy { $0.element == "line \(before + 1 + $0.offset)" },"\(before): \(all.prefix(3))")
+        precondition(Suspend.left(record:record) == .nothing)
+        print("PASS · a game is suspended and resumed whole, its window first, and found again by the next Silvex or known to be gone")
     }
     static func longSessionTests() {
         var g = Graphics(preset:7,output:.full)

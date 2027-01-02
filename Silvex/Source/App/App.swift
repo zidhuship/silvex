@@ -10,6 +10,8 @@ import Combine
     private var setupSubscription: AnyCancellable?
     private var languageSubscription: AnyCancellable?
     private var setupPanel: NSPanel?
+    private var suspendKey: SuspendKey?
+    private var suspendKeySubscription: AnyCancellable?
     private func showSetupProgress(_ visible: Bool) {
         guard visible else {
             setupPanel?.orderOut(nil)
@@ -208,6 +210,11 @@ import Combine
         setupSubscription = store.$showSetupPanel.removeDuplicates().sink { [weak self] show in
             self?.showSetupProgress(show)
         }
+        // Option-Command-S suspends and resumes from inside the game, which has the keyboard then.
+        if !store.isPreview {
+            suspendKey = SuspendKey { [weak self] in self?.store.pressedSuspendKey() }
+            suspendKeySubscription = store.$tracking.removeDuplicates().sink { [weak self] playing in self?.suspendKey?.listen(playing) }
+        }
         NotificationCenter.default.addObserver(self,selector:#selector(didMinimize(_:)),
                                                 name:NSWindow.didMiniaturizeNotification,object:window)
         buildMenu()
@@ -260,7 +267,8 @@ import Combine
         add("Silvex",[system("About Silvex",#selector(NSApplication.orderFrontStandardAboutPanel(_:))),own("Check for Updates…") { $0.show(.setup); $0.checkForUpdate() },line(),
                       own("Settings…",",") { $0.show(.setup) },line(),
                       system("Hide Silvex",#selector(NSApplication.hide(_:)),"h"),system("Quit Silvex",#selector(NSApplication.terminate(_:)),"q")])
-        add("Game",[own("Play","\r",when:{ !$0.locked }) { $0.launch() },own("Stop",".",when:{ $0.stoppable }) { $0.stop() },line(),
+        add("Game",[own("Play","\r",when:{ !$0.locked }) { $0.launch() },own("Stop",".",when:{ $0.stoppable }) { $0.stop() },
+                    own("Suspend",when:{ $0.suspendable }) { $0.suspend() },own("Resume",when:{ $0.resumable }) { $0.resume() },line(),
                     own("Add a Game…","n",when:{ !$0.locked }) { $0.add() },own("Rename…",when:{ !$0.locked && $0.game != nil }) { $0.rename() },line(),
                     own("Keep a Copy…",when:{ !$0.locked && $0.currentSave != nil }) { $0.show(.saves); $0.keepSave() },
                     own("Add a Save…",when:{ !$0.locked && $0.modernEngine }) { $0.show(.saves); $0.pickSave() },
@@ -305,6 +313,18 @@ import Combine
     func applicationDidBecomeActive(_ notification:Notification) { store?.checkSteps(); if store?.guide == nil { openWaitingFiles() } }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool { store?.locked == false }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
+        // A suspended game needs nothing of Silvex. It stays as it is, and the next Silvex finds it.
+        if store?.held == .suspended {
+            // Not for a restart or a logout, which would end the game: Silvex says no, as an app with unsaved work does.
+            let why = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword:0x7768_793F)?.enumCodeValue
+            if Suspend.endsSession(why) {
+                window.makeKeyAndOrderFront(nil)
+                store.problem = "A game is suspended, and a restart would end it. Resume it and save, or stop it, then restart."
+                return .terminateCancel
+            }
+            store.leaveSuspended()
+            return .terminateNow
+        }
         if store?.locked == true {
             window.makeKeyAndOrderFront(nil)
             store.problem = "Finish the current session before quitting Silvex. You can minimize the window."

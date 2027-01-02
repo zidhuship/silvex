@@ -22,6 +22,8 @@ enum Running {
     static func begin(_ pid: pid_t) { lock.withLock { root = pid } }
     static func end() { lock.withLock { root = 0 } }
     private static func current() -> pid_t { lock.withLock { root } }
+    /// The first process of the game or setup that runs now, 0 without one.
+    static func playing() -> pid_t { current() }
 
     static func parents() -> [pid_t:pid_t] {
         var list = [pid_t](repeating:0,count:Int(proc_listallpids(nil,0)) + 64)
@@ -53,7 +55,7 @@ enum Running {
         guard proc_pidinfo(pid,PROC_PIDVNODEPATHINFO,0,&info,size) == size else { return nil }
         return withUnsafePointer(to:&info.pvi_cdir.vip_path) { $0.withMemoryRebound(to:CChar.self,capacity:Int(MAXPATHLEN)) { String(cString:$0) } }
     }
-    private static func started(_ pid: pid_t) -> Date? {
+    static func started(_ pid: pid_t) -> Date? {
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.stride)
         guard proc_pidinfo(pid,PROC_PIDTBSDINFO,0,&info,size) == size else { return nil }
